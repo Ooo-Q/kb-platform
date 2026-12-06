@@ -1,0 +1,92 @@
+# compose 项目名（Docker Desktop 里显示的分组名）
+# 不写这行时默认取所在目录名 "docker"，容器会叫 docker-redis-1、卷会叫 docker_redis-data；
+# 写了之后容器叫 kb-platform-redis-1、卷叫 kb-platform_redis-data，一眼看出属于本项目。
+name: kb-platform
+
+services:
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis-data:/data
+    restart: unless-stopped
+
+  rabbitmq:
+    image: rabbitmq:3-management
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    environment:
+      RABBITMQ_DEFAULT_USER: admin
+      RABBITMQ_DEFAULT_PASS: admin
+    volumes:
+      - rabbitmq-data:/var/lib/rabbitmq
+    restart: unless-stopped
+
+  # 文档存储（S3 兼容，MinIO 协议）
+  # 说明：官方 minio/minio 镜像已于 2026 年从 Docker Hub 下架（社区版改为只发源码），
+  #      这里用社区维护、协议完全兼容的 pgsty/silo（MinIO 的社区 fork），后端 SDK 无需改动。
+  # 端口：宿主机 9100 → 容器 9000（S3 API）；宿主机 9101 → 容器 9001（Web 控制台）
+  minio:
+    image: pgsty/silo:latest
+    command: server /data --console-address ":9001"
+    ports:
+      - "9100:9000"
+      - "9101:9001"
+    environment:
+      MINIO_ROOT_USER: minioadmin
+      MINIO_ROOT_PASSWORD: minioadmin
+    volumes:
+      - minio-data:/data
+    restart: unless-stopped
+
+  # Milvus 依赖的 etcd
+  etcd:
+    image: quay.io/coreos/etcd:v3.5.14
+    environment:
+      ETCD_AUTO_COMPACTION_MODE: revision
+      ETCD_AUTO_COMPACTION_RETENTION: "1000"
+      ETCD_QUOTA_BACKEND_BYTES: "4294967296"
+    command: etcd -advertise-client-urls=http://127.0.0.1:2379 -listen-client-urls http://0.0.0.0:2379 --data-dir /etcd
+    volumes:
+      - etcd-data:/etcd
+    restart: unless-stopped
+
+  # Milvus 内部使用的对象存储（同样因为 minio/minio 下架，改用 pgsty/silo）
+  milvus-minio:
+    image: pgsty/silo:latest
+    environment:
+      MINIO_ROOT_USER: minioadmin
+      MINIO_ROOT_PASSWORD: minioadmin
+    command: server /minio_data --console-address ":9001"
+    ports:
+      - "9000:9000"
+      - "9001:9001"
+    volumes:
+      - milvus-minio-data:/minio_data
+    restart: unless-stopped
+
+  milvus:
+    image: milvusdb/milvus:v2.4.15
+    command: ["milvus", "run", "standalone"]
+    environment:
+      ETCD_ENDPOINTS: etcd:2379
+      MINIO_ADDRESS: milvus-minio:9000
+    ports:
+      - "19530:19530"
+      - "9091:9091"
+    volumes:
+      - milvus-data:/var/lib/milvus
+    depends_on:
+      - etcd
+      - milvus-minio
+    restart: unless-stopped
+
+volumes:
+  redis-data:
+  rabbitmq-data:
+  minio-data:
+  etcd-data:
+  milvus-minio-data:
+  milvus-data:

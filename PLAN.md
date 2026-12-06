@@ -1,0 +1,56 @@
+# PLAN.md — 开发计划与进度看板
+
+> 每完成一个阶段，AI 负责勾选并填完成日期。用户看这里就知道"下一步开发什么、做到哪了"。
+
+## 阶段 0：工程地基 ✅ 2026-12-06
+- [x] 后端 Spring Boot 3.5 脚手架 + 统一响应/异常/参数校验 + Knife4j（2026-12-06）
+- [x] 前端 Vite + Vue3 + TS + Naive UI + Pinia + Router + axios（2026-12-06）
+- [x] docker-compose.yml（Redis/RabbitMQ/Milvus/MinIO）（2026-12-06，compose 文件已校验；起容器由用户执行）
+- [x] Flyway 集成（2026-12-06，启动自动建 flyway_schema_history；V1 建表脚本按 SPEC 随阶段 1 加入）
+- [ ] Git 初始化 + .gitignore + 关联 GitHub（.gitignore 已就绪；git init / 建仓 / 推送由用户手动执行）
+- 验收：/health 返回 {code:0,message,data} ✓；docker 一键起依赖（待用户启动 Docker Desktop 后 docker compose up -d 验证）
+
+## 阶段 1：认证授权
+- [ ] Flyway 建表：用户/角色/用户-角色关联
+- [ ] Spring Security 6 + JWT（单 token）
+- [ ] 注册/登录/登出接口
+- [ ] RBAC 接口权限（用户-角色）
+- 验收：能注册登录登出，不同角色访问接口受限
+
+## 阶段 2：管理后台
+- [ ] admin 端布局 + 登录页
+- [ ] 用户 CRUD
+- [ ] 角色 CRUD + 分配角色
+- 验收：后台能增删改查用户、角色、分配角色
+
+## 阶段 3：业务核心（纯 CRUD 知识库）
+- [ ] Flyway 建表：知识库/分类/标签/文档
+- [ ] 文档上传（存 MinIO）/列表/删/改/移
+- [ ] 用户端浏览 + 关键词搜索（MySQL）
+- 验收：纯 CRUD 知识库系统完整可用
+
+## 阶段 4：文档向量化（AI 数据准备）
+- [ ] Tika 解析 PDF/Word/MD
+- [ ] 切片 + Embedding（BGE-M3）
+- [ ] 写入 Milvus
+- [ ] RabbitMQ 异步处理 + 文档状态流转
+- 验收：上传后异步完成解析+向量化，状态"处理中→已完成"
+
+## 阶段 5：RAG 问答引擎
+- [ ] LangChain4j 检索 top-k
+- [ ] Prompt 拼接 + DeepSeek
+- [ ] SSE 流式返回 + 引用出处
+- [ ] 问答记录入库
+- 验收：提问后 AI 带引用出处、流式回答
+
+## 阶段 6：Agent 工具调用
+- [ ] Function Calling 定义工具
+- [ ] "总结分类/对比文档/列最近更新"
+- 验收：AI 能调后端接口完成任务
+
+## 阶段 7：部署上线
+- [ ] 前后端 Dockerfile + Nginx
+- [ ] 完整 docker-compose
+- [ ] GitHub Actions CI/CD
+- [ ] 云服务器上线
+- 验收：一条命令上线，公网可访问
