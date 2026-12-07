@@ -29,6 +29,12 @@ const routes: RouteRecordRaw[] = [
     meta: { title: '文档详情', requiresAuth: true }
   },
   {
+    path: '/qa',
+    name: 'qa',
+    component: () => import('@/views/QaView.vue'),
+    meta: { title: 'AI 问答', requiresAuth: true }
+  },
+  {
     path: '/admin/login',
     name: 'admin-login',
     component: () => import('@/views/admin/LoginView.vue'),

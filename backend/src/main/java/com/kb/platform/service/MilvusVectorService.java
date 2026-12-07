@@ -79,6 +79,89 @@ public class MilvusVectorService {
         log.info("Milvus 写入 {} 条向量", chunks.size());
     }
 
+    /**
+     * 等待某篇文档的向量可被检索（Milvus 写入后需要一点时间才会对搜索可见）。
+     * 返回 true 表示在超时前已可见。
+     */
+    public boolean awaitVisible(Long docId, int expected, long timeoutMillis) {
+        long deadline = System.currentTimeMillis() + timeoutMillis;
+        while (System.currentTimeMillis() < deadline) {
+            try {
+                if (countByDocId(docId) >= expected) {
+                    return true;
+                }
+            } catch (Exception e) {
+                log.debug("统计向量条数失败: {}", e.getMessage());
+            }
+            try {
+                Thread.sleep(300L);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                return false;
+            }
+        }
+        return false;
+    }
+
+    /** 统计某篇文档在 Milvus 里的向量条数 */
+    public int countByDocId(Long docId) {
+        Map<String, Object> response = post("/v2/vectordb/entities/query", Map.of(
+                "collectionName", properties.getCollection(),
+                "filter", "doc_id in [" + docId + "]",
+                "outputFields", List.of("doc_id"),
+                "limit", 1000));
+        Object data = response.get("data");
+        return data instanceof List<?> list ? list.size() : 0;
+    }
+
+    /**
+     * 向量检索，返回相似度最高的 limit 条（可按文档 id 过滤）。
+     */
+    public List<SearchHit> search(float[] vector, int limit, List<Long> docIds) {
+        ensureCollection();
+        if (docIds != null && docIds.isEmpty()) {
+            return List.of();
+        }
+        Map<String, Object> body = new LinkedHashMap<>();
+        body.put("collectionName", properties.getCollection());
+        body.put("data", List.of(vector));
+        body.put("annsField", "vector");
+        body.put("limit", limit);
+        body.put("outputFields", List.of("doc_id", "chunk_index", "content"));
+        body.put("searchParams", Map.of("metricType", "COSINE", "params", Map.of()));
+        if (docIds != null) {
+            String ids = docIds.stream().map(String::valueOf).collect(java.util.stream.Collectors.joining(","));
+            body.put("filter", "doc_id in [" + ids + "]");
+        }
+
+        Map<String, Object> response = post("/v2/vectordb/entities/search", body);
+        List<SearchHit> hits = new ArrayList<>();
+        Object data = response.get("data");
+        // REST 返回两种形态：指定 outputFields 时是平的 [ {...} ]，否则是 [[ {...} ]]
+        List<?> rows = null;
+        if (data instanceof List<?> outer && !outer.isEmpty()) {
+            if (outer.get(0) instanceof Map<?, ?>) {
+                rows = outer;
+            } else if (outer.get(0) instanceof List<?> inner) {
+                rows = inner;
+            }
+        }
+        if (rows != null) {
+            for (Object item : rows) {
+                if (item instanceof Map<?, ?> row) {
+                    Long docId = row.get("doc_id") instanceof Number number ? number.longValue() : null;
+                    int chunkIndex = row.get("chunk_index") instanceof Number number ? number.intValue() : 0;
+                    String content = row.get("content") == null ? "" : String.valueOf(row.get("content"));
+                    double distance = row.get("distance") instanceof Number number ? number.doubleValue() : 0D;
+                    if (docId != null) {
+                        hits.add(new SearchHit(docId, chunkIndex, content, distance));
+                    }
+                }
+            }
+        }
+        return hits;
+    }
+
     /** 删除某篇文档的全部向量 */
     public void deleteByDocId(Long docId) {
         try {
@@ -155,5 +238,9 @@ public class MilvusVectorService {
 
     /** 待写入 Milvus 的切片 */
     public record MilvusChunk(long id, long docId, int index, String content, float[] vector) {
+    }
+
+    /** 检索命中的切片 */
+    public record SearchHit(Long docId, Integer chunkIndex, String content, Double score) {
     }
 }

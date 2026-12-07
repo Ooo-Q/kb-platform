@@ -60,6 +60,7 @@ onMounted(async () => {
         </div>
         <nav class="nav">
           <RouterLink to="/">知识库</RouterLink>
+          <RouterLink v-if="userStore.isLoggedIn" to="/qa">AI 问答</RouterLink>
           <RouterLink v-if="userStore.isAdmin" to="/admin/dashboard">管理后台</RouterLink>
           <RouterLink v-if="!userStore.isLoggedIn" to="/login">登录</RouterLink>
           <template v-else>

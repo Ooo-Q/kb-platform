@@ -169,13 +169,32 @@ npm run dev
 - 前端在"处理中"时每 2 秒轮询文档状态，直到变为已完成 / 失败
 - 需要的环境变量（有默认值，可用 .env 覆盖）：`RABBITMQ_HOST/PORT/USERNAME/PASSWORD`、`MILVUS_BASE_URL`、`SILICONFLOW_API_KEY`、`SILICONFLOW_EMBEDDING_MODEL`
 
-### 用户端页面（阶段 3）
+### AI 问答（阶段 5）
+| 方法 | 路径 | 说明 |
+|---|---|---|
+| POST | `/api/qa/ask` | 提问，**SSE 流式**返回；body：`{question, kbId?}` |
+| GET | `/api/qa/records` | 问答历史（普通用户看自己，ADMIN 看全部） |
+
+**RAG 流水线**
+```
+问题 → BGE-M3 向量化（1024 维）
+     → Milvus 检索 top-5（COSINE，可按 kbId 过滤）
+     → 拼 Prompt：系统提示（只根据资料回答）+ 【资料1..5】 + 问题
+     → DeepSeek deepseek-chat 流式生成（LangChain4j）
+     → SSE 逐段推送 {"type":"token","content":"..."}
+     → 结束后推送 {"type":"refs","refs":[{docId,title,snippet}]} + {"type":"done"}
+     → 写入 kb_qa_record（问题/答案/引用 JSON）
+```
+> SSE 请求需要带 `Authorization` 头，所以前端用 `fetch` 读流而不是浏览器 `EventSource`（后者不能加请求头）。
+
+### 用户端页面（阶段 3 / 5）
 | 路由 | 页面 |
 |---|---|
 | `/login` | 用户登录（用户端页面都要求登录） |
 | `/` | 知识库列表（搜索、分页、新建知识库） |
 | `/kb/:id` | 知识库详情（分类树筛选 + 文档表格 + 上传/编辑/删除） |
 | `/doc/:id` | 文档详情（元数据、标签、状态、下载原文件、内容预览） |
+| `/qa` | AI 问答（可选择知识库，流式回答 + 引用出处） |
 
 ## 统一约定
 - 响应体：`{ code, message, data }`，code=0 成功，400 参数错 / 401 未认证 / 403 无权限 / 500 服务错，HTTP 状态码同步

@@ -89,6 +89,11 @@ public class DocumentProcessService {
                 }
             }
             milvusVectorService.insert(vectors);
+            // 等向量真正可检索再标"已完成"，避免用户刚上传就提问检索不到
+            boolean visible = milvusVectorService.awaitVisible(docId, rows.size(), 10_000L);
+            if (!visible) {
+                log.warn("向量写入后 10 秒内未全部可见，docId={}, 期望={}", docId, rows.size());
+            }
 
             doc.setStatus(STATUS_DONE);
             doc.setChunkCount(rows.size());

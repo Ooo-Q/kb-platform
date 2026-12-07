@@ -36,12 +36,12 @@
 - [x] RabbitMQ 异步处理 + 文档状态流转（队列 doc.process，JSON {docId}，状态 0→1/2）（2026-12-07）
 - 验收：上传后异步完成解析+向量化，状态"处理中→已完成"（2026-12-07 实测：Markdown 686 字 → 2 切片 → Milvus 2 条向量；PDF 解析成功；空文本文档正确置为失败；删除文档后向量被清理）
 
-## 阶段 5：RAG 问答引擎
-- [ ] LangChain4j 检索 top-k
-- [ ] Prompt 拼接 + DeepSeek
-- [ ] SSE 流式返回 + 引用出处
-- [ ] 问答记录入库
-- 验收：提问后 AI 带引用出处、流式回答
+## 阶段 5：RAG 问答引擎 ✅ 2026-12-07
+- [x] 检索 top-k（问句向量化 → Milvus COSINE 检索 top-5，支持按知识库过滤）（2026-12-07）
+- [x] Prompt 拼接 + DeepSeek 流式（LangChain4j 1.24.1 调用 deepseek-chat）（2026-12-07）
+- [x] SSE 流式返回 + 引用出处（type=token → type=refs → type=done）（2026-12-07）
+- [x] 问答记录入库（kb_qa_record：问题/答案/引用 JSON/时间）（2026-12-07）
+- 验收：提问后 AI 带引用出处、流式回答（2026-12-07 实测：25 个 token 事件流式返回；答案"保修期三年"来自资料；引用 1 条含 docId/标题/摘要；记录已入库且 refs 完整）
 
 ## 阶段 6：Agent 工具调用
 - [ ] Function Calling 定义工具
