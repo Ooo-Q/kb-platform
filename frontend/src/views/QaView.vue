@@ -1,8 +1,10 @@
 <script setup lang="ts">
 import { nextTick, onMounted, reactive, ref } from 'vue'
-import { NButton, NCard, NEmpty, NInput, NSelect, NSpace, NTag, NText } from 'naive-ui'
+import { NButton, NCard, NDrawer, NDrawerContent, NEmpty, NInput, NSelect, NSpace, NTag, NText } from 'naive-ui'
 import type { SelectOption } from 'naive-ui'
 import { kbApi } from '@/api/kb'
+import { qaApi } from '@/api/qa'
+import type { QaRecord } from '@/api/qa'
 import { useUserStore } from '@/stores/user'
 import { message } from '@/utils/feedback'
 
@@ -34,6 +36,34 @@ async function loadKbOptions() {
     { label: '全部知识库', value: 0 },
     ...result.list.map((kb) => ({ label: kb.name, value: kb.id }))
   ]
+}
+
+const showHistory = ref(false)
+const historyLoading = ref(false)
+const history = ref<QaRecord[]>([])
+
+async function loadHistory() {
+  historyLoading.value = true
+  try {
+    const result = await qaApi.records(1, 20)
+    history.value = result.list
+  } finally {
+    historyLoading.value = false
+  }
+}
+
+function openHistory() {
+  showHistory.value = true
+  void loadHistory()
+}
+
+function useRecord(record: QaRecord) {
+  messages.value = [
+    { role: 'user', content: record.question, refs: [] },
+    { role: 'assistant', content: record.answer ?? '', refs: record.refs ?? [] }
+  ]
+  showHistory.value = false
+  void scrollToBottom()
 }
 
 async function scrollToBottom() {
@@ -146,13 +176,16 @@ onMounted(async () => {
           <n-text strong class="qa-title">AI 知识库问答</n-text>
           <n-tag size="small" :bordered="false" type="info">RAG · DeepSeek</n-tag>
         </n-space>
-        <n-select
-          v-model:value="selectedKb"
-          :options="kbOptions"
-          style="width: 220px"
-          placeholder="全部知识库"
-          clearable
-        />
+        <n-space align="center">
+          <n-select
+            v-model:value="selectedKb"
+            :options="kbOptions"
+            style="width: 200px"
+            placeholder="全部知识库"
+            clearable
+          />
+          <n-button quaternary @click="openHistory">历史记录</n-button>
+        </n-space>
       </div>
 
       <div ref="scrollRef" class="chat">
@@ -188,6 +221,22 @@ onMounted(async () => {
         <n-button type="primary" :loading="streaming" class="send-btn" @click="ask">发送</n-button>
       </div>
     </n-card>
+
+    <n-drawer v-model:show="showHistory" :width="420" placement="right">
+      <n-drawer-content title="问答历史" closable>
+        <div v-if="history.length === 0" class="history-empty">
+          <n-empty :description="historyLoading ? '加载中…' : '暂无历史记录'" size="small" />
+        </div>
+        <div v-for="record in history" :key="record.id" class="history-item" @click="useRecord(record)">
+          <div class="history-question">{{ record.question }}</div>
+          <n-text depth="3" class="history-answer">{{ record.answer }}</n-text>
+          <div class="history-meta">
+            <n-tag size="tiny" :bordered="false" type="info">引用 {{ record.refs?.length ?? 0 }} 条</n-tag>
+            <n-text depth="3" class="history-time">{{ record.createTime }}</n-text>
+          </div>
+        </div>
+      </n-drawer-content>
+    </n-drawer>
   </div>
 </template>
 
@@ -304,5 +353,47 @@ onMounted(async () => {
 
 .send-btn {
   height: 40px;
+}
+
+.history-empty {
+  padding: 24px 0;
+}
+
+.history-item {
+  padding: 12px;
+  margin-bottom: 10px;
+  border-radius: 10px;
+  background: #f7f9fc;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+
+.history-item:hover {
+  background: #eef4ff;
+}
+
+.history-question {
+  font-weight: 600;
+  font-size: 14px;
+  margin-bottom: 6px;
+}
+
+.history-answer {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  font-size: 12px;
+}
+
+.history-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 8px;
+}
+
+.history-time {
+  font-size: 12px;
 }
 </style>

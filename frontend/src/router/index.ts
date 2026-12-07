@@ -17,6 +17,12 @@ const routes: RouteRecordRaw[] = [
     meta: { title: '登录' }
   },
   {
+    path: '/register',
+    name: 'register',
+    component: () => import('@/views/RegisterView.vue'),
+    meta: { title: '注册' }
+  },
+  {
     path: '/kb/:id',
     name: 'kb-detail',
     component: () => import('@/views/KbDetailView.vue'),
@@ -69,6 +75,18 @@ const routes: RouteRecordRaw[] = [
         name: 'admin-roles',
         component: () => import('@/views/admin/RoleManageView.vue'),
         meta: { title: '角色管理' }
+      },
+      {
+        path: 'kbs',
+        name: 'admin-kbs',
+        component: () => import('@/views/admin/KbManageView.vue'),
+        meta: { title: '知识库管理' }
+      },
+      {
+        path: 'docs',
+        name: 'admin-docs',
+        component: () => import('@/views/admin/DocManageView.vue'),
+        meta: { title: '文档管理' }
       }
     ]
   },
@@ -112,6 +130,9 @@ router.beforeEach((to) => {
     return { name: 'admin-dashboard' }
   }
   if (to.name === 'login' && userStore.isLoggedIn) {
+    return { name: 'home' }
+  }
+  if (to.name === 'register' && userStore.isLoggedIn) {
     return { name: 'home' }
   }
 

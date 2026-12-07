@@ -14,7 +14,9 @@ const userStore = useUserStore()
 const menuOptions: MenuOption[] = [
   { label: '数据概览', key: '/admin/dashboard' },
   { label: '用户管理', key: '/admin/users' },
-  { label: '角色管理', key: '/admin/roles' }
+  { label: '角色管理', key: '/admin/roles' },
+  { label: '知识库管理', key: '/admin/kbs' },
+  { label: '文档管理', key: '/admin/docs' }
 ]
 
 const activeKey = computed(() => route.path)

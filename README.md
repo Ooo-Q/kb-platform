@@ -19,7 +19,7 @@ kb-platform/
 ├── backend/              Spring Boot 后端（端口 8080）
 ├── frontend/             Vue3 前端（开发端口 5173，/api 由 Vite 代理转发）
 ├── docker/               中间件编排（Redis / RabbitMQ / Milvus / MinIO）
-├── docs/                 需求与规格文档（SPEC.md）
+├── docs/                 规格（SPEC.md）、项目介绍（PROJECT_INTRO.md）、验收清单（CHECKLIST.md）
 ├── .env                  密钥（不入库）；模板见 .env.example
 └── README.md             启动与构建说明
 ```
@@ -169,6 +169,18 @@ npm run dev
 - 前端在"处理中"时每 2 秒轮询文档状态，直到变为已完成 / 失败
 - 需要的环境变量（有默认值，可用 .env 覆盖）：`RABBITMQ_HOST/PORT/USERNAME/PASSWORD`、`MILVUS_BASE_URL`、`SILICONFLOW_API_KEY`、`SILICONFLOW_EMBEDDING_MODEL`
 
+### 管理后台（阶段 2 / 优化）
+| 路由 | 页面 |
+|---|---|
+| `/admin/login` | 管理员登录 |
+| `/admin/dashboard` | 数据概览（用户数 / 知识库数 / 文档数 / 问答数，实时统计） |
+| `/admin/users` | 用户管理（增删改、禁用、分配角色） |
+| `/admin/roles` | 角色管理 |
+| `/admin/kbs` | 知识库管理（全部知识库的增删改） |
+| `/admin/docs` | 文档管理（按知识库/关键词筛选，查看状态与删除） |
+
+> 接口：`GET /api/admin/stats` 返回四个计数（仅 ADMIN）。
+
 ### AI 问答（阶段 5）
 | 方法 | 路径 | 说明 |
 |---|---|---|
@@ -206,10 +218,11 @@ npm run dev
 | 路由 | 页面 |
 |---|---|
 | `/login` | 用户登录（用户端页面都要求登录） |
+| `/register` | 用户注册（注册后是普通用户） |
 | `/` | 知识库列表（搜索、分页、新建知识库） |
 | `/kb/:id` | 知识库详情（分类树筛选 + 文档表格 + 上传/编辑/删除） |
 | `/doc/:id` | 文档详情（元数据、标签、状态、下载原文件、内容预览） |
-| `/qa` | AI 问答（可选择知识库，流式回答 + 引用出处） |
+| `/qa` | AI 问答（可选择知识库，流式回答 + 引用出处 + 历史记录） |
 | `/agent` | 智能助手（Function Calling，会显示调用了哪个工具） |
 
 ## 统一约定

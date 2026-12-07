@@ -45,6 +45,13 @@ spring:
       max-file-size: 50MB
       max-request-size: 50MB
 
+  # Redis：接口限流用
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+      timeout: 3s
+
   # RabbitMQ：文档异步处理队列
   rabbitmq:
     host: ${RABBITMQ_HOST:localhost}

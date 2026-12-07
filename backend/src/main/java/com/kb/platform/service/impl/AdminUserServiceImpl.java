@@ -121,7 +121,14 @@ public class AdminUserServiceImpl implements AdminUserService {
     @Transactional(rollbackFor = Exception.class)
     public void delete(Long id) {
         checkNotSelf(id, "不能删除当前登录用户");
-        requireUser(id);
+        KbUser user = requireUser(id);
+        // 逻辑删除后唯一索引仍占着用户名，这里改名让位，保证同名可以重新注册
+        String released = user.getUsername() + "_deleted_" + id;
+        if (released.length() > 50) {
+            released = released.substring(0, 50);
+        }
+        user.setUsername(released);
+        userMapper.updateById(user);
         userMapper.deleteById(id);
         userRoleMapper.delete(Wrappers.<KbUserRole>lambdaQuery().eq(KbUserRole::getUserId, id));
         log.info("管理端删除用户: id={}", id);

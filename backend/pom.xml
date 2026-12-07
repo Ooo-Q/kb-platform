@@ -109,6 +109,12 @@
             <version>${langchain4j.version}</version>
         </dependency>
 
+        <!-- Redis：接口限流（Lettuce 客户端，版本随 Boot） -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-data-redis</artifactId>
+        </dependency>
+
         <!-- RabbitMQ：上传后异步发消息，消费者做解析 + 向量化 -->
         <dependency>
             <groupId>org.springframework.boot</groupId>

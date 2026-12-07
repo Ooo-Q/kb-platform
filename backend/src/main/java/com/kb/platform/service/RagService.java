@@ -5,7 +5,6 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.kb.platform.common.ResultCode;
 import com.kb.platform.common.exception.BusinessException;
-import com.kb.platform.config.ChatProperties;
 import com.kb.platform.config.RagProperties;
 import com.kb.platform.dto.PageResult;
 import com.kb.platform.dto.QaAskRequest;
@@ -25,7 +24,6 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.scheduling.concurrent.ThreadPoolTaskExecutor;
 import org.springframework.stereotype.Service;
-import org.springframework.util.StringUtils;
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
 import java.util.ArrayList;
@@ -48,7 +46,6 @@ public class RagService {
             + "如果资料里没有答案，就直接回答“根据现有资料无法回答这个问题”。回答用中文，条理清晰，必要时标注引用的资料编号。";
     private static final long SSE_TIMEOUT_MILLIS = 180_000L;
 
-    private final ChatProperties chatProperties;
     private final RagProperties ragProperties;
     private final EmbeddingClient embeddingClient;
     private final MilvusVectorService milvusVectorService;
@@ -58,10 +55,12 @@ public class RagService {
     private final ObjectMapper objectMapper;
     private final ThreadPoolTaskExecutor qaExecutor;
     private final StreamingChatModel chatModel;
+    private final RateLimiter rateLimiter;
 
     /** 发起提问，立即返回 SseEmitter，实际生成在独立线程里跑 */
     public SseEmitter ask(QaAskRequest request) {
         Long userId = access.currentUserId();
+        rateLimiter.check(userId, "qa", 20);
         // kbId 为空表示"全库问答"，不需要校验单个知识库
         if (request.getKbId() != null) {
             access.checkVisible(access.requireKb(request.getKbId()));

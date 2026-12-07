@@ -48,6 +48,15 @@
 - [x] "总结分类 / 对比文档 / 列最近更新"（summarizeCategory / compareDocs / listRecentDocs，按当前用户可见性过滤）（2026-12-07）
 - 验收：AI 能调后端接口完成任务（2026-12-07 实测：三个问题分别触发 listRecentDocs / summarizeCategory / compareDocs，SSE 推送 tool 事件并给出正确回答）
 
+## 工程优化记录（非阶段，2026-12-07）
+- [x] 用户端注册页 `/register`
+- [x] 后台「知识库管理」`/admin/kbs`、「文档管理」`/admin/docs`
+- [x] 数据概览真实统计（`GET /api/admin/stats`）
+- [x] 删除用户时释放用户名，支持同名重新注册
+- [x] Redis 接入限流：问答/Agent 每用户 20 次/分钟
+- [x] 单元测试 8 个（TextChunker 4、JwtTokenProvider 4），`mvn package` 自动执行
+- 不做：单 JWT 黑名单（规范禁止）、扫描版 PDF OCR（超出范围）
+
 ## 阶段 7：部署上线
 - [ ] 前后端 Dockerfile + Nginx
 - [ ] 完整 docker-compose

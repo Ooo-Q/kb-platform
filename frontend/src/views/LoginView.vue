@@ -68,7 +68,9 @@ async function handleLogin() {
         <n-button type="primary" block :loading="loading" @click="handleLogin">登录</n-button>
       </n-form>
 
-      <n-text depth="3" class="login-tip">还没有账号？联系管理员创建，或使用 admin / admin123</n-text>
+      <n-text depth="3" class="login-tip">
+        还没有账号？<a href="javascript:;" @click="router.push('/register')">去注册</a>，或使用 admin / admin123
+      </n-text>
     </n-card>
   </div>
 </template>

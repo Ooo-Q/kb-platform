@@ -1,16 +1,16 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue'
 import { NCard, NGi, NGrid, NStatistic, NText } from 'naive-ui'
-import { adminUserApi } from '@/api/admin'
+import { adminStatsApi } from '@/api/admin'
+import type { AdminStats } from '@/api/admin'
 
-const userCount = ref<number | null>(null)
+const stats = ref<AdminStats | null>(null)
 const loading = ref(false)
 
 async function load() {
   loading.value = true
   try {
-    const result = await adminUserApi.list({ pageNum: 1, pageSize: 1 })
-    userCount.value = result.total
+    stats.value = await adminStatsApi.get()
   } finally {
     loading.value = false
   }
@@ -21,30 +21,33 @@ onMounted(load)
 
 <template>
   <div class="dashboard">
-    <n-grid :cols="3" :x-gap="16" :y-gap="16" item-responsive responsive="screen">
-      <n-gi span="3 s:1">
+    <n-grid :cols="4" :x-gap="16" :y-gap="16" item-responsive responsive="screen">
+      <n-gi span="4 s:2 m:1">
         <n-card :bordered="false" class="stat-card">
-          <n-statistic label="用户总数" :value="userCount ?? '—'" :loading="loading" />
+          <n-statistic label="用户总数" :value="stats?.userCount ?? 0" :loading="loading" />
         </n-card>
       </n-gi>
-      <n-gi span="3 s:1">
+      <n-gi span="4 s:2 m:1">
         <n-card :bordered="false" class="stat-card">
-          <n-statistic label="文档总数" value="—" />
-          <n-text depth="3" class="hint">阶段 3 接入</n-text>
+          <n-statistic label="知识库" :value="stats?.kbCount ?? 0" :loading="loading" />
         </n-card>
       </n-gi>
-      <n-gi span="3 s:1">
+      <n-gi span="4 s:2 m:1">
         <n-card :bordered="false" class="stat-card">
-          <n-statistic label="问答次数" value="—" />
-          <n-text depth="3" class="hint">阶段 5 接入</n-text>
+          <n-statistic label="文档总数" :value="stats?.docCount ?? 0" :loading="loading" />
+        </n-card>
+      </n-gi>
+      <n-gi span="4 s:2 m:1">
+        <n-card :bordered="false" class="stat-card">
+          <n-statistic label="问答次数" :value="stats?.qaCount ?? 0" :loading="loading" />
         </n-card>
       </n-gi>
     </n-grid>
 
-    <n-card :bordered="false" class="todo-card" title="当前进度">
-      <n-text>
-        已完成：工程地基（阶段 0）→ 认证授权（阶段 1）→ 管理后台用户/角色（阶段 2）。
-        接下来是知识库 CRUD（阶段 3）。
+    <n-card :bordered="false" class="tip-card" title="系统说明">
+      <n-text depth="2">
+        文档上传后由 RabbitMQ 异步处理：Tika 解析 → 切片 → BGE-M3 向量化 → 写入 Milvus。
+        AI 问答使用 top-5 检索 + DeepSeek 流式回答，并附引用出处。
       </n-text>
     </n-card>
   </div>
@@ -62,11 +65,7 @@ onMounted(load)
   background: #fff;
 }
 
-.hint {
-  font-size: 12px;
-}
-
-.todo-card {
+.tip-card {
   border-radius: 12px;
   background: #fff;
 }

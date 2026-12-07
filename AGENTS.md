@@ -120,6 +120,7 @@
 - 已完成：阶段 0 工程地基；阶段 1 认证授权；阶段 2 管理后台；阶段 3 业务核心；阶段 4 文档向量化；阶段 5 RAG 问答；阶段 6 Agent 工具调用（LangChain4j @Tool + AiServices，三个工具 summarizeCategory/compareDocs/listRecentDocs，/api/agent/chat SSE 流式，前端 /agent 页）
 - 下一步：阶段 7 部署上线（前后端 Dockerfile + Nginx + 完整 docker-compose + GitHub Actions + 云服务器）
 - 工程维护（2026-12-07）：清理了 IDEA 误导入的 Maven 项目；构建以命令行为准，Maven 与依赖仓库位置见 README「命令行启动与构建」
+- 工程优化（2026-12-07，非阶段）：补用户端注册页、后台知识库/文档管理页、数据概览真实统计；删除用户时释放用户名（可同名重注册）；Redis 接入问答/Agent 限流（20 次/分钟）；新增 8 个单元测试（切片 4 + JWT 4）
 
 ## 附录：操作分工约定（重要，AI 必守）
 

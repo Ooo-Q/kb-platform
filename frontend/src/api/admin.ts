@@ -52,6 +52,18 @@ export const adminUserApi = {
   assignRoles: (id: number, roleIds: number[]) => http.put<void>(`/admin/users/${id}/roles`, { roleIds })
 }
 
+export interface AdminStats {
+  userCount: number
+  kbCount: number
+  docCount: number
+  qaCount: number
+}
+
+/** 数据概览（仅 ADMIN） */
+export const adminStatsApi = {
+  get: () => http.get<AdminStats>('/admin/stats')
+}
+
 /** 角色管理（仅 ADMIN） */
 export const adminRoleApi = {
   list: () => http.get<AdminRole[]>('/admin/roles'),

@@ -43,6 +43,7 @@ public class AgentService {
     private final KbAccessHelper access;
     private final ObjectMapper objectMapper;
     private final ThreadPoolTaskExecutor qaExecutor;
+    private final RateLimiter rateLimiter;
 
     interface Assistant {
         @SystemMessage(SYSTEM_PROMPT)
@@ -51,6 +52,7 @@ public class AgentService {
 
     public SseEmitter chat(AgentChatRequest request) {
         Long userId = access.currentUserId();
+        rateLimiter.check(userId, "agent", 20);
         boolean admin = access.isAdmin();
         SseEmitter emitter = new SseEmitter(SSE_TIMEOUT_MILLIS);
         emitter.onTimeout(emitter::complete);
