@@ -10,17 +10,20 @@ import com.kb.platform.dto.KbSaveRequest;
 import com.kb.platform.dto.KbVO;
 import com.kb.platform.dto.PageResult;
 import com.kb.platform.entity.KbCategory;
+import com.kb.platform.entity.KbChunk;
 import com.kb.platform.entity.KbDocTag;
 import com.kb.platform.entity.KbDocument;
 import com.kb.platform.entity.KbKnowledgeBase;
 import com.kb.platform.entity.KbUser;
 import com.kb.platform.mapper.KbCategoryMapper;
+import com.kb.platform.mapper.KbChunkMapper;
 import com.kb.platform.mapper.KbDocTagMapper;
 import com.kb.platform.mapper.KbDocumentMapper;
 import com.kb.platform.mapper.KbKnowledgeBaseMapper;
 import com.kb.platform.mapper.KbUserMapper;
 import com.kb.platform.service.KbAccessHelper;
 import com.kb.platform.service.KbService;
+import com.kb.platform.service.MilvusVectorService;
 import com.kb.platform.service.MinioStorageService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -46,8 +49,10 @@ public class KbServiceImpl implements KbService {
     private final KbDocumentMapper docMapper;
     private final KbDocTagMapper docTagMapper;
     private final KbUserMapper userMapper;
+    private final KbChunkMapper chunkMapper;
     private final KbAccessHelper access;
     private final MinioStorageService storage;
+    private final MilvusVectorService milvusVectorService;
 
     @Override
     public PageResult<KbVO> list(long pageNum, long pageSize, String keyword) {
@@ -110,6 +115,8 @@ public class KbServiceImpl implements KbService {
         for (KbDocument doc : docs) {
             storage.remove(doc.getFilePath());
             docTagMapper.delete(Wrappers.<KbDocTag>lambdaQuery().eq(KbDocTag::getDocId, doc.getId()));
+            chunkMapper.delete(Wrappers.<KbChunk>lambdaQuery().eq(KbChunk::getDocId, doc.getId()));
+            milvusVectorService.deleteByDocId(doc.getId());
         }
         if (!docs.isEmpty()) {
             docMapper.delete(Wrappers.<KbDocument>lambdaQuery().eq(KbDocument::getKbId, id));

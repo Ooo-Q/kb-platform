@@ -29,12 +29,12 @@
 - [x] 用户端浏览 + 关键词搜索（MySQL LIKE：标题 + 解析文本）（2026-12-07）
 - 验收：纯 CRUD 知识库系统完整可用（2026-12-07 实测：29 项接口用例全部通过，含真实上传 PDF 到对象存储、预签名下载链接、私有库权限、级联删除；前端 vue-tsc + vite build 通过）
 
-## 阶段 4：文档向量化（AI 数据准备）
-- [ ] Tika 解析 PDF/Word/MD
-- [ ] 切片 + Embedding（BGE-M3）
-- [ ] 写入 Milvus
-- [ ] RabbitMQ 异步处理 + 文档状态流转
-- 验收：上传后异步完成解析+向量化，状态"处理中→已完成"
+## 阶段 4：文档向量化（AI 数据准备）✅ 2026-12-07
+- [x] Tika 解析 PDF/Word/MD（tika-core + tika-parsers-standard-package 3.4.0）（2026-12-07）
+- [x] 切片 + Embedding（500 字 / 重叠 50 字；硅基流动 BGE-M3，1024 维，批量 16）（2026-12-07）
+- [x] 写入 Milvus（collection kb_chunks，COSINE，RESTful API；向量主键 = kb_chunk.id）（2026-12-07）
+- [x] RabbitMQ 异步处理 + 文档状态流转（队列 doc.process，JSON {docId}，状态 0→1/2）（2026-12-07）
+- 验收：上传后异步完成解析+向量化，状态"处理中→已完成"（2026-12-07 实测：Markdown 686 字 → 2 切片 → Milvus 2 条向量；PDF 解析成功；空文本文档正确置为失败；删除文档后向量被清理）
 
 ## 阶段 5：RAG 问答引擎
 - [ ] LangChain4j 检索 top-k

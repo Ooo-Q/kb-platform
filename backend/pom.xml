@@ -27,6 +27,7 @@
         <springdoc.version>2.8.17</springdoc.version>
         <jjwt.version>0.12.7</jjwt.version>
         <minio.version>8.5.17</minio.version>
+        <tika.version>3.4.0</tika.version>
     </properties>
 
     <dependencies>
@@ -88,6 +89,25 @@
             <groupId>com.mysql</groupId>
             <artifactId>mysql-connector-j</artifactId>
             <scope>runtime</scope>
+        </dependency>
+
+        <!-- RabbitMQ：上传后异步发消息，消费者做解析 + 向量化 -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-amqp</artifactId>
+        </dependency>
+
+        <!-- 文档解析：Tika（PDF / Word / Markdown）
+             tika-core 提供 AutoDetectParser / BodyContentHandler，标准解析包提供 PDF、Office 等格式支持 -->
+        <dependency>
+            <groupId>org.apache.tika</groupId>
+            <artifactId>tika-core</artifactId>
+            <version>${tika.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>org.apache.tika</groupId>
+            <artifactId>tika-parsers-standard-package</artifactId>
+            <version>${tika.version}</version>
         </dependency>
 
         <!-- 对象存储：MinIO Java SDK（S3 兼容，文档原文件存这里） -->

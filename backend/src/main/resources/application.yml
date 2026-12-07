@@ -45,6 +45,17 @@ spring:
       max-file-size: 50MB
       max-request-size: 50MB
 
+  # RabbitMQ：文档异步处理队列
+  rabbitmq:
+    host: ${RABBITMQ_HOST:localhost}
+    port: ${RABBITMQ_PORT:5672}
+    username: ${RABBITMQ_USERNAME:admin}
+    password: ${RABBITMQ_PASSWORD:admin}
+    listener:
+      simple:
+        acknowledge-mode: auto
+        default-requeue-rejected: false
+
   jackson:
     date-format: yyyy-MM-dd HH:mm:ss
     time-zone: Asia/Shanghai
@@ -89,6 +100,24 @@ app:
     bucket: ${MINIO_BUCKET:kb-docs}
     # 下载链接有效期（分钟）
     presigned-expire-minutes: 60
+  rag:
+    # 切片：每片 500 字，重叠 50 字（SPEC）
+    chunk-size: 500
+    chunk-overlap: 50
+    # 检索 top-k（阶段 5 用）
+    top-k: 5
+  embedding:
+    # 硅基流动 BGE-M3
+    base-url: ${SILICONFLOW_BASE_URL:https://api.siliconflow.cn/v1}
+    api-key: ${SILICONFLOW_API_KEY:}
+    model: ${SILICONFLOW_EMBEDDING_MODEL:BAAI/bge-m3}
+    dimension: 1024
+    batch-size: 16
+  milvus:
+    # Milvus RESTful API（容器 19530 端口）
+    base-url: ${MILVUS_BASE_URL:http://localhost:19530}
+    collection: kb_chunks
+    dimension: 1024
 
 logging:
   level:

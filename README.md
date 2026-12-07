@@ -156,7 +156,18 @@ npm run dev
 | GET | `/api/doc/search?keyword=` | 关键词搜索（标题 + 内容，最多 50 条） |
 
 > 可见性：`is_public=1` 所有人可见；私有库仅 owner 和 ADMIN 可见/可操作。
-> 文档状态：上传后为 `0=处理中`，阶段 4 接入解析与向量化后才会变成 `1=已完成`。
+
+### 文档处理流水线（阶段 4）
+```
+上传 → 存对象存储 → 写 kb_document(status=0) → 事务提交后发 MQ 消息 {docId}
+     → 消费者：Tika 解析 → 500 字/重叠 50 字切片 → BGE-M3 向量化(1024 维)
+     → 写 kb_chunk + Milvus(kb_chunks) → 更新 status=1、chunk_count、content
+失败 → status=2
+```
+- 队列：`doc.process`（RabbitMQ，JSON 消息体）
+- 向量库：Milvus `kb_chunks`（field：id/doc_id/chunk_index/content/vector，metric=COSINE，走 RESTful API）
+- 前端在"处理中"时每 2 秒轮询文档状态，直到变为已完成 / 失败
+- 需要的环境变量（有默认值，可用 .env 覆盖）：`RABBITMQ_HOST/PORT/USERNAME/PASSWORD`、`MILVUS_BASE_URL`、`SILICONFLOW_API_KEY`、`SILICONFLOW_EMBEDDING_MODEL`
 
 ### 用户端页面（阶段 3）
 | 路由 | 页面 |

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, h, onMounted, reactive, ref } from 'vue'
+import { computed, h, onMounted, onUnmounted, reactive, ref } from 'vue'
 import {
   NButton,
   NCard,
@@ -184,6 +184,28 @@ async function loadTags() {
   tags.value = await tagApi.list()
 }
 
+let pollTimer: ReturnType<typeof setInterval> | null = null
+
+/** 有文档还在"处理中"时，每 2 秒刷新一次列表 */
+function syncPolling() {
+  const hasProcessing = docs.value.some((doc) => doc.status === 0)
+  if (hasProcessing && !pollTimer) {
+    pollTimer = setInterval(() => {
+      void loadDocs()
+    }, 2000)
+  } else if (!hasProcessing && pollTimer) {
+    clearInterval(pollTimer)
+    pollTimer = null
+  }
+}
+
+function stopPolling() {
+  if (pollTimer) {
+    clearInterval(pollTimer)
+    pollTimer = null
+  }
+}
+
 async function loadDocs() {
   loading.value = true
   try {
@@ -196,6 +218,7 @@ async function loadDocs() {
     })
     docs.value = result.list
     total.value = result.total
+    syncPolling()
   } finally {
     loading.value = false
   }
@@ -425,6 +448,8 @@ onMounted(async () => {
   await Promise.all([loadCategories(), loadTags()])
   await loadDocs()
 })
+
+onUnmounted(stopPolling)
 </script>
 
 <template>

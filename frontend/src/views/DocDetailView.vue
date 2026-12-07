@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onMounted, ref } from 'vue'
+import { onMounted, onUnmounted, ref } from 'vue'
 import { NButton, NCard, NDescriptions, NDescriptionsItem, NEmpty, NSpace, NTag, NText } from 'naive-ui'
 import { useRoute, useRouter } from 'vue-router'
 import { docApi } from '@/api/kb'
@@ -28,10 +28,35 @@ function formatSize(size: number) {
   return `${(size / 1024 / 1024).toFixed(2)} MB`
 }
 
+let timer: ReturnType<typeof setInterval> | null = null
+
+/** 处理中时每 2 秒轮询一次状态（SPEC：上传后前端轮询直到完成/失败） */
+function startPolling() {
+  if (timer) {
+    return
+  }
+  timer = setInterval(async () => {
+    await load()
+    if (doc.value && doc.value.status !== 0) {
+      stopPolling()
+    }
+  }, 2000)
+}
+
+function stopPolling() {
+  if (timer) {
+    clearInterval(timer)
+    timer = null
+  }
+}
+
 async function load() {
   loading.value = true
   try {
     doc.value = await docApi.detail(docId)
+    if (doc.value?.status === 0) {
+      startPolling()
+    }
   } finally {
     loading.value = false
   }
@@ -44,6 +69,7 @@ function download() {
 }
 
 onMounted(load)
+onUnmounted(stopPolling)
 </script>
 
 <template>

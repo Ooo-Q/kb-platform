@@ -9,22 +9,28 @@ import com.kb.platform.dto.DocUpdateRequest;
 import com.kb.platform.dto.DocVO;
 import com.kb.platform.dto.PageResult;
 import com.kb.platform.entity.KbCategory;
+import com.kb.platform.entity.KbChunk;
 import com.kb.platform.entity.KbDocTag;
 import com.kb.platform.entity.KbDocument;
 import com.kb.platform.entity.KbKnowledgeBase;
 import com.kb.platform.entity.KbTag;
 import com.kb.platform.mapper.KbCategoryMapper;
+import com.kb.platform.mapper.KbChunkMapper;
 import com.kb.platform.mapper.KbDocTagMapper;
 import com.kb.platform.mapper.KbDocumentMapper;
 import com.kb.platform.mapper.KbKnowledgeBaseMapper;
 import com.kb.platform.mapper.KbTagMapper;
+import com.kb.platform.mq.DocProcessPublisher;
 import com.kb.platform.service.DocService;
 import com.kb.platform.service.KbAccessHelper;
+import com.kb.platform.service.MilvusVectorService;
 import com.kb.platform.service.MinioStorageService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.util.StringUtils;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -58,8 +64,11 @@ public class DocServiceImpl implements DocService {
     private final KbTagMapper tagMapper;
     private final KbKnowledgeBaseMapper kbMapper;
     private final KbCategoryMapper categoryMapper;
+    private final KbChunkMapper chunkMapper;
     private final KbAccessHelper access;
     private final MinioStorageService storage;
+    private final MilvusVectorService milvusVectorService;
+    private final DocProcessPublisher docProcessPublisher;
 
     @Override
     @Transactional(rollbackFor = Exception.class)
@@ -113,6 +122,8 @@ public class DocServiceImpl implements DocService {
 
         bindTags(doc.getId(), resolveTagIds(tags));
         log.info("文档上传成功: id={}, kbId={}, file={}", doc.getId(), kbId, originalName);
+        // 事务提交后再发消息，避免消费者读不到刚插入的文档行
+        publishAfterCommit(doc.getId());
         return toVOList(List.of(doc)).get(0);
     }
 
@@ -186,8 +197,9 @@ public class DocServiceImpl implements DocService {
 
         storage.remove(doc.getFilePath());
         docTagMapper.delete(Wrappers.<KbDocTag>lambdaQuery().eq(KbDocTag::getDocId, id));
+        chunkMapper.delete(Wrappers.<KbChunk>lambdaQuery().eq(KbChunk::getDocId, id));
+        milvusVectorService.deleteByDocId(id);
         docMapper.deleteById(id);
-        // 阶段 4：这里补删 kb_chunk 与 Milvus 向量
         log.info("删除文档: id={}, file={}", id, doc.getFilePath());
     }
 
@@ -202,6 +214,20 @@ public class DocServiceImpl implements DocService {
         wrapper.orderByDesc(KbDocument::getCreateTime);
         wrapper.last("LIMIT 50");
         return toVOList(docMapper.selectList(wrapper));
+    }
+
+    /** 事务提交后发 MQ 消息（异步解析 + 向量化） */
+    private void publishAfterCommit(Long docId) {
+        if (TransactionSynchronizationManager.isSynchronizationActive()) {
+            TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+                @Override
+                public void afterCommit() {
+                    docProcessPublisher.publish(docId);
+                }
+            });
+        } else {
+            docProcessPublisher.publish(docId);
+        }
     }
 
     private KbDocument requireDoc(Long id) {

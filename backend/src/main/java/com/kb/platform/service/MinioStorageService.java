@@ -4,6 +4,7 @@ import com.kb.platform.common.ResultCode;
 import com.kb.platform.common.exception.BusinessException;
 import com.kb.platform.config.StorageProperties;
 import io.minio.BucketExistsArgs;
+import io.minio.GetObjectArgs;
 import io.minio.GetPresignedObjectUrlArgs;
 import io.minio.MakeBucketArgs;
 import io.minio.MinioClient;
@@ -66,6 +67,21 @@ public class MinioStorageService {
         } catch (Exception e) {
             log.error("上传对象失败: object={}", objectName, e);
             throw new BusinessException(ResultCode.SERVER_ERROR, "文件上传失败，请确认对象存储已启动");
+        }
+    }
+
+    /**
+     * 下载文件（调用方负责关闭流）。
+     */
+    public InputStream download(String objectName) {
+        try {
+            return client.getObject(GetObjectArgs.builder()
+                    .bucket(properties.getBucket())
+                    .object(objectName)
+                    .build());
+        } catch (Exception e) {
+            log.error("下载对象失败: object={}", objectName, e);
+            throw new BusinessException(ResultCode.SERVER_ERROR, "读取文档原文件失败");
         }
     }
 
