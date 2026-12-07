@@ -1,6 +1,10 @@
 <script setup lang="ts">
+import { computed, onMounted } from 'vue'
 import { NConfigProvider, dateZhCN, zhCN } from 'naive-ui'
 import type { GlobalThemeOverrides } from 'naive-ui'
+import { useRoute } from 'vue-router'
+import { authApi } from '@/api/auth'
+import { useUserStore } from '@/stores/user'
 
 const themeOverrides: GlobalThemeOverrides = {
   common: {
@@ -10,12 +14,30 @@ const themeOverrides: GlobalThemeOverrides = {
     borderRadius: '8px'
   }
 }
+
+const route = useRoute()
+const userStore = useUserStore()
+
+/** 管理后台用自己的整页布局，不显示站点头部/底部 */
+const isAdminArea = computed(() => route.path.startsWith('/admin'))
+
+onMounted(async () => {
+  if (!userStore.token) {
+    return
+  }
+  try {
+    const me = await authApi.me()
+    userStore.setUser(me)
+  } catch {
+    // token 失效时 axios 拦截器已自动清除登录态
+  }
+})
 </script>
 
 <template>
   <n-config-provider :locale="zhCN" :date-locale="dateZhCN" :theme-overrides="themeOverrides">
-    <div class="app">
-      <header class="app-header">
+    <div class="app" :class="{ 'app-admin': isAdminArea }">
+      <header v-if="!isAdminArea" class="app-header">
         <div class="brand">
           <span class="logo">KB</span>
           <div class="brand-text">
@@ -25,14 +47,15 @@ const themeOverrides: GlobalThemeOverrides = {
         </div>
         <nav class="nav">
           <RouterLink to="/">首页</RouterLink>
+          <RouterLink v-if="userStore.isAdmin" to="/admin/dashboard">管理后台</RouterLink>
         </nav>
       </header>
 
-      <main class="app-main">
+      <main :class="isAdminArea ? 'app-main-plain' : 'app-main'">
         <RouterView />
       </main>
 
-      <footer class="app-footer">kb-platform · 阶段 0 工程地基</footer>
+      <footer v-if="!isAdminArea" class="app-footer">kb-platform · 阶段 2 管理后台</footer>
     </div>
   </n-config-provider>
 </template>
@@ -42,6 +65,11 @@ const themeOverrides: GlobalThemeOverrides = {
   display: flex;
   min-height: 100%;
   flex-direction: column;
+}
+
+.app-admin {
+  height: 100vh;
+  min-height: 0;
 }
 
 .app-header {
@@ -83,6 +111,11 @@ const themeOverrides: GlobalThemeOverrides = {
   opacity: 0.85;
 }
 
+.nav {
+  display: flex;
+  gap: 8px;
+}
+
 .nav a {
   padding: 6px 12px;
   border-radius: 8px;
@@ -100,6 +133,11 @@ const themeOverrides: GlobalThemeOverrides = {
   margin: 0 auto;
   flex: 1;
   padding: 24px 16px;
+}
+
+.app-main-plain {
+  flex: 1;
+  min-height: 0;
 }
 
 .app-footer {

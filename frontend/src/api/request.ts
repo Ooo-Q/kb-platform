@@ -1,12 +1,9 @@
 import axios from 'axios'
 import type { AxiosError, AxiosRequestConfig } from 'axios'
-import { createDiscreteApi } from 'naive-ui'
 import { pinia } from '@/stores'
 import { useUserStore } from '@/stores/user'
 import type { ApiResult } from '@/types/api'
-
-// createDiscreteApi：在组件之外（拦截器里）也能弹出消息提示
-const { message } = createDiscreteApi(['message'])
+import { message } from '@/utils/feedback'
 
 const instance = axios.create({
   baseURL: '/api',

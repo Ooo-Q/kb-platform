@@ -109,6 +109,30 @@ npm run dev
 - 权限规则：`/api/admin/**` 仅 ADMIN；其余接口登录即可
 - 无 token 访问受保护接口 → 401；普通用户访问 /api/admin/** → 403；账号被禁用 → 403
 
+### 用户管理 / 角色管理（阶段 2，仅 ADMIN）
+| 方法 | 路径 | 说明 |
+|---|---|---|
+| GET | `/api/admin/users` | 分页列表（`pageNum` / `pageSize` / `keyword`） |
+| POST | `/api/admin/users` | 新增用户（不传角色默认 USER） |
+| PUT | `/api/admin/users/{id}` | 编辑用户（用户名不可改，密码留空表示不改） |
+| DELETE | `/api/admin/users/{id}` | 删除用户（逻辑删除 + 清空角色绑定） |
+| PUT | `/api/admin/users/{id}/status` | 禁用 / 启用 |
+| PUT | `/api/admin/users/{id}/roles` | 分配角色（全量替换） |
+| GET | `/api/admin/roles` | 角色列表 |
+| POST | `/api/admin/roles` | 新增角色（编码自动转大写） |
+| PUT | `/api/admin/roles/{id}` | 编辑角色 |
+| DELETE | `/api/admin/roles/{id}` | 删除角色（内置角色、仍有用户使用的角色不可删） |
+
+> 保护规则：不能删除/禁用当前登录用户，不能修改自己的角色；`ADMIN`/`USER` 是内置角色，可改名、不可改编码、不可删除。
+
+### 管理后台页面（阶段 2）
+| 路由 | 页面 |
+|---|---|
+| `/admin/login` | 管理员登录（默认 admin / admin123） |
+| `/admin/dashboard` | 数据概览（用户总数；文档/问答数待阶段 3/5 接入） |
+| `/admin/users` | 用户管理（搜索、分页、新增、编辑、删除、分配角色、禁用/启用） |
+| `/admin/roles` | 角色管理（新增、编辑、删除） |
+
 ## 统一约定
 - 响应体：`{ code, message, data }`，code=0 成功，400 参数错 / 401 未认证 / 403 无权限 / 500 服务错，HTTP 状态码同步
 - 分页：参数 `pageNum`（默认 1）、`pageSize`（默认 10），返回 `{ total, list }`
