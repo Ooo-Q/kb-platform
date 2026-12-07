@@ -70,6 +70,7 @@ MYSQL_PORT=3306
 MYSQL_DATABASE=kb_platform
 MYSQL_USERNAME=root
 MYSQL_PASSWORD=你的本机密码
+JWT_SECRET=至少32字节的随机字符串（不填会使用开发默认值）
 ```
 后端通过 `spring.config.import` 把根目录 `.env` 当 properties 读入，前端零 key。
 
@@ -89,6 +90,20 @@ npm install
 npm run dev
 ```
 访问 <http://localhost:5173>，首页会显示后端连通状态。
+
+## 已实现接口（进度）
+
+### 认证授权（阶段 1）
+| 方法 | 路径 | 说明 | 是否需要登录 |
+|---|---|---|---|
+| POST | `/api/auth/register` | 注册，默认分配 USER 角色 | 否 |
+| POST | `/api/auth/login` | 登录，返回 `{ token, user }` | 否 |
+| POST | `/api/auth/logout` | 登出（服务端无状态，前端清 token） | 是 |
+| GET | `/api/auth/me` | 当前用户信息 | 是 |
+
+- 初始化账号：`admin / admin123`（Flyway 写入，ADMIN 角色；正式环境请改密码）
+- 权限规则：`/api/admin/**` 仅 ADMIN；其余接口登录即可
+- 无 token 访问受保护接口 → 401；普通用户访问 /api/admin/** → 403；账号被禁用 → 403
 
 ## 统一约定
 - 响应体：`{ code, message, data }`，code=0 成功，400 参数错 / 401 未认证 / 403 无权限 / 500 服务错，HTTP 状态码同步

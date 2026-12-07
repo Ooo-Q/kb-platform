@@ -3,6 +3,7 @@ package com.kb.platform.config;
 import com.baomidou.mybatisplus.annotation.DbType;
 import com.baomidou.mybatisplus.extension.plugins.MybatisPlusInterceptor;
 import com.baomidou.mybatisplus.extension.plugins.inner.PaginationInnerInterceptor;
+import org.mybatis.spring.annotation.MapperScan;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
@@ -10,6 +11,7 @@ import org.springframework.context.annotation.Configuration;
  * MyBatis-Plus 配置：不装分页插件，分页查询会静默失效（常见坑）。
  */
 @Configuration
+@MapperScan("com.kb.platform.mapper")
 public class MybatisPlusConfig {
 
     @Bean

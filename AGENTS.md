@@ -116,9 +116,9 @@
 - 禁止跳过或打乱阶段顺序（按 PLAN.md 阶段 0→7 依次开发，先业务后 AI）
 
 ## 14. 当前进度
-- 当前阶段：0 已完成（2026-12-06），准备进入阶段 1
-- 已完成：阶段 0 工程地基（后端脚手架 + 统一响应/异常/校验 + Flyway + Knife4j；前端 Vue3/Vite/TS/Naive UI/Pinia/Router/axios；docker-compose 校验通过）
-- 下一步：阶段 1 认证授权（Flyway 建表 + Spring Security 6 + 单 JWT + RBAC）
+- 当前阶段：1 已完成（2026-12-06），准备进入阶段 2
+- 已完成：阶段 0 工程地基；阶段 1 认证授权（V1 建三表 + 初始化 ADMIN/USER 与 admin 账号；Spring Security 6 lambda DSL + 单 JWT 24h；注册/登录/登出/me 四个接口；/api/admin/** 仅 ADMIN）
+- 下一步：阶段 2 管理后台（admin 布局 + 登录页 + 用户 CRUD + 角色 CRUD）
 
 ## 附录：操作分工约定（重要，AI 必守）
 

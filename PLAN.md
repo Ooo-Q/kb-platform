@@ -7,15 +7,15 @@
 - [x] 前端 Vite + Vue3 + TS + Naive UI + Pinia + Router + axios（2026-12-06）
 - [x] docker-compose.yml（Redis/RabbitMQ/Milvus/MinIO）（2026-12-06，compose 文件已校验；起容器由用户执行）
 - [x] Flyway 集成（2026-12-06，启动自动建 flyway_schema_history；V1 建表脚本按 SPEC 随阶段 1 加入）
-- [ ] Git 初始化 + .gitignore + 关联 GitHub（.gitignore 已就绪；git init / 建仓 / 推送由用户手动执行）
+- [x] Git 初始化 + .gitignore + 关联 GitHub（2026-12-06，已推送 https://github.com/Ooo-Q/kb-platform）
 - 验收：/health 返回 {code:0,message,data} ✓；docker 一键起依赖（待用户启动 Docker Desktop 后 docker compose up -d 验证）
 
-## 阶段 1：认证授权
-- [ ] Flyway 建表：用户/角色/用户-角色关联
-- [ ] Spring Security 6 + JWT（单 token）
-- [ ] 注册/登录/登出接口
-- [ ] RBAC 接口权限（用户-角色）
-- 验收：能注册登录登出，不同角色访问接口受限
+## 阶段 1：认证授权 ✅ 2026-12-06
+- [x] Flyway 建表：用户/角色/用户-角色关联（V1__init.sql，含 ADMIN/USER 角色与 admin/admin123 账号）（2026-12-06）
+- [x] Spring Security 6 + JWT（单 token，24 小时有效，无 refresh token、无黑名单）（2026-12-06）
+- [x] 注册/登录/登出/当前用户接口（2026-12-06）
+- [x] RBAC 接口权限（用户-角色；/api/admin/** 仅 ADMIN，其余登录即可）（2026-12-06）
+- 验收：注册→登录→登出全通；USER 访问 /api/admin/** 得 403、ADMIN 放行；禁用账号的登录与已签发 token 均被拒；无 token 访问受保护接口得 401（2026-12-06 实测通过）
 
 ## 阶段 2：管理后台
 - [ ] admin 端布局 + 登录页

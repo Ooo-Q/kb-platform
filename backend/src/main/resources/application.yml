@@ -9,6 +9,10 @@ server:
 spring:
   application:
     name: kb-platform
+  # 我们自己用 BCrypt + JWT 认证，不需要 Spring 默认的内存用户（否则启动会打印随机密码）
+  autoconfigure:
+    exclude:
+      - org.springframework.boot.autoconfigure.security.servlet.UserDetailsServiceAutoConfiguration
   # 把根目录 .env 当成 properties 读入，保证密钥只放 .env（后端读，前端零 key）
   config:
     import:
@@ -70,6 +74,14 @@ springdoc:
   default-flat-param-object: true
 
 # 接口文档：springdoc 生成 OpenAPI（/v3/api-docs），Knife4j UI 提供页面（/doc.html）
+# ===== 业务自定义配置 =====
+app:
+  jwt:
+    # 生产环境必须用环境变量 JWT_SECRET 覆盖；这里是开发默认值（HS256 要求密钥 >= 32 字节）
+    secret: ${JWT_SECRET:kb-platform-dev-jwt-secret-please-change-in-production-2026}
+    # token 有效期：24 小时（SPEC 规定）
+    expiration-hours: 24
+
 logging:
   level:
     root: info
