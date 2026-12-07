@@ -4,6 +4,8 @@ import com.kb.platform.common.Result;
 import com.kb.platform.dto.PageResult;
 import com.kb.platform.dto.QaAskRequest;
 import com.kb.platform.dto.QaRecordVO;
+import com.kb.platform.dto.QaSearchRequest;
+import com.kb.platform.dto.SearchChunkVO;
 import com.kb.platform.service.RagService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -20,6 +22,8 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
+
+import java.util.List;
 
 /**
  * AI 问答接口：SSE 流式回答 + 问答历史。
@@ -38,6 +42,12 @@ public class QaController {
     @PostMapping(value = "/ask", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
     public SseEmitter ask(@Valid @RequestBody QaAskRequest request) {
         return ragService.ask(request);
+    }
+
+    @Operation(summary = "向量检索", description = "只做语义检索返回片段，不做 LLM 生成；供 MCP / 外部集成使用")
+    @PostMapping("/search")
+    public Result<List<SearchChunkVO>> search(@Valid @RequestBody QaSearchRequest request) {
+        return Result.ok(ragService.searchChunks(request));
     }
 
     @Operation(summary = "问答历史", description = "普通用户看自己的，ADMIN 看全部")

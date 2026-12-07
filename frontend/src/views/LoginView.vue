@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { reactive, ref } from 'vue'
-import { NButton, NCard, NForm, NFormItem, NInput, NText } from 'naive-ui'
+import { NButton, NForm, NFormItem, NInput } from 'naive-ui'
 import type { FormInst, FormRules } from 'naive-ui'
 import { useRoute, useRouter } from 'vue-router'
 import { authApi } from '@/api/auth'
@@ -31,7 +31,7 @@ async function handleLogin() {
   }
   loading.value = true
   try {
-    const result = await authApi.login({ username: formData.username, password: formData.password })
+    const result = await authApi.login({ username: formData.username.trim(), password: formData.password })
     userStore.login({ token: result.token, user: result.user })
     message.success('登录成功')
     const redirect = typeof route.query.redirect === 'string' ? route.query.redirect : '/'
@@ -43,82 +43,53 @@ async function handleLogin() {
 </script>
 
 <template>
-  <div class="login-page">
-    <n-card class="login-card" :bordered="false">
-      <div class="login-title">
-        <span class="logo">KB</span>
-        <div>
-          <h2>登录</h2>
-          <n-text depth="3">企业知识库平台</n-text>
-        </div>
+  <div class="auth">
+    <aside class="auth-aside">
+      <div class="auth-brand">
+        <span class="mark">K</span>
+        <span>KB Platform</span>
       </div>
 
-      <n-form ref="formRef" :model="formData" :rules="rules" size="large" @keyup.enter="handleLogin">
-        <n-form-item path="username" label="用户名">
-          <n-input v-model:value="formData.username" placeholder="请输入用户名" />
-        </n-form-item>
-        <n-form-item path="password" label="密码">
-          <n-input
-            v-model:value="formData.password"
-            type="password"
-            show-password-on="click"
-            placeholder="请输入密码"
-          />
-        </n-form-item>
-        <n-button type="primary" block :loading="loading" @click="handleLogin">登录</n-button>
-      </n-form>
+      <div class="auth-copy">
+        <h1>把散落的文档<br />变成可以对话的知识</h1>
+        <p>上传 PDF、Word、Markdown，系统自动解析、切片并向量化；提问时给出带引用出处的回答。</p>
+        <ul class="auth-points">
+          <li>自动解析与向量化，无需手工整理</li>
+          <li>RAG 问答，答案可溯源到原文</li>
+          <li>Agent 工具调用，直接查系统数据</li>
+        </ul>
+      </div>
 
-      <n-text depth="3" class="login-tip">
-        还没有账号？<a href="javascript:;" @click="router.push('/register')">去注册</a>，或使用 admin / admin123
-      </n-text>
-    </n-card>
+      <div class="auth-foot">© 2026 KB Platform</div>
+    </aside>
+
+    <main class="auth-main">
+      <div class="auth-form">
+        <h2>欢迎回来</h2>
+        <p class="auth-sub">登录后继续使用企业知识库</p>
+
+        <n-form ref="formRef" :model="formData" :rules="rules" size="large" @keyup.enter="handleLogin">
+          <n-form-item path="username" label="用户名">
+            <n-input v-model:value="formData.username" placeholder="请输入用户名" :input-props="{ autocomplete: 'username' }" />
+          </n-form-item>
+          <n-form-item path="password" label="密码">
+            <n-input
+              v-model:value="formData.password"
+              type="password"
+              show-password-on="click"
+              placeholder="请输入密码"
+              :input-props="{ autocomplete: 'current-password' }"
+            />
+          </n-form-item>
+          <n-button class="auth-submit" type="primary" size="large" :loading="loading" @click="handleLogin">
+            登录
+          </n-button>
+        </n-form>
+
+        <div class="auth-alt">
+          还没有账号？<RouterLink to="/register">创建账号</RouterLink>
+        </div>
+      </div>
+    </main>
   </div>
 </template>
-
-<style scoped>
-.login-page {
-  display: flex;
-  min-height: 100vh;
-  align-items: center;
-  justify-content: center;
-  padding: 20px;
-  background: linear-gradient(135deg, #eef4ff, #f7f9fc);
-}
-
-.login-card {
-  width: 380px;
-  border-radius: 16px;
-  box-shadow: 0 10px 40px rgba(15, 23, 42, 0.08);
-}
-
-.login-title {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  margin-bottom: 20px;
-}
-
-.login-title h2 {
-  margin: 0;
-  font-size: 20px;
-}
-
-.logo {
-  display: inline-flex;
-  height: 42px;
-  width: 42px;
-  align-items: center;
-  justify-content: center;
-  border-radius: 12px;
-  background: #2080f0;
-  color: #fff;
-  font-weight: 700;
-}
-
-.login-tip {
-  display: block;
-  margin-top: 16px;
-  font-size: 12px;
-  text-align: center;
-}
-</style>

@@ -12,6 +12,7 @@
 | 自动向量化 | 上传后异步解析（Tika）→ 按 500 字/重叠 50 字切片 → BGE-M3 转 1024 维向量 → 写 Milvus |
 | RAG 问答 | 提问 → 向量检索 top-5 → 拼 Prompt → DeepSeek 流式回答，**带引用出处**（哪篇文档、哪段原文） |
 | Agent 助手 | AI 自己判断要不要调工具：汇总某个分类、对比两篇文档、列出最近更新 |
+| MCP 接入 | 把知识库检索与问答封装成 MCP 工具，Cursor / Claude Desktop 可直接调用 |
 | 权限体系 | 单 JWT 登录 + 两级 RBAC（ADMIN / USER）；知识库分公开/私有；后台仅管理员可进 |
 | 管理后台 | 用户管理（增删改、禁用、分配角色）、角色管理、数据概览 |
 
@@ -32,6 +33,8 @@
        ├── BGE-M3 API ────── 向量化（硅基流动）
        ├── Milvus ────────── 向量检索（kb_chunks，COSINE）
        └── LangChain4j ───── DeepSeek 流式对话 + Function Calling
+    MCP Server（mcp-server/，Node + 官方 SDK）
+       └── stdio JSON-RPC ── 调用后端 /api/qa/search 与 /api/qa/ask
 
 ## 三条核心链路
 
@@ -52,6 +55,14 @@
              → 后端执行 @Tool 方法（查 MySQL）→ 结果回填
              → 模型基于真实数据回答（SSE 同时推送"调用了哪个工具"）
 
+### 4. MCP 外部调用
+
+    外部 AI（Cursor / Claude Desktop）
+         → stdio JSON-RPC（initialize / tools/list / tools/call）
+         → mcp-server 登录后端拿 JWT
+         → POST /api/qa/search（检索片段）或 /api/qa/ask（RAG 问答）
+         → 结果转成 MCP content 返回给客户端
+
 ## 技术选型理由（面试问答）
 
 | 选择 | 为什么 |
@@ -66,6 +77,7 @@
 | LangChain4j 1.x | 统一封装 OpenAI 兼容协议，@Tool 注解直接实现 Function Calling |
 | SSE 而非 WebSocket | 单向流式，走普通 HTTP，断线重连简单；配合 fetch 可带 JWT 头 |
 | Naive UI | Vue3 + TS 类型完整，无全局样式污染，组件够用 |
+| MCP Server（Node + 官方 SDK） | 协议适配层，不改后端任何检索/问答逻辑；stdio 适合本地 IDE 与桌面客户端 |
 
 ## 工程亮点
 
@@ -86,4 +98,5 @@
     backend/   Spring Boot（controller/service/mapper/entity/dto/config/mq/agent/security）
     frontend/  Vue3（views 页面、api 封装、stores、router、layouts）
     docker/    中间件编排（Redis/RabbitMQ/Milvus/对象存储）
+    mcp-server/ MCP Server（Node），把检索/问答暴露给外部 AI 客户端
     docs/      SPEC.md 规格、PROJECT_INTRO.md 介绍、CHECKLIST.md 验收清单

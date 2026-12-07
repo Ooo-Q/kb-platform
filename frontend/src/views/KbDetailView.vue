@@ -453,28 +453,29 @@ onUnmounted(stopPolling)
 </script>
 
 <template>
-  <div class="page">
-    <div class="head">
-      <div class="head-left">
-        <n-button quaternary size="small" @click="router.push('/')">← 返回</n-button>
-        <h2>{{ kb?.name ?? '加载中…' }}</h2>
-        <n-tag v-if="kb" :type="kb.isPublic === 1 ? 'success' : 'warning'" size="small" :bordered="false">
-          {{ kb.isPublic === 1 ? '公开' : '私有' }}
-        </n-tag>
+  <div class="shell page">
+    <div class="hero">
+      <div class="hero-main">
+        <button class="back" type="button" @click="router.push('/')">← 知识库</button>
+        <div class="hero-title">
+          <h1>{{ kb?.name ?? '加载中…' }}</h1>
+          <span v-if="kb" class="visibility" :class="kb.isPublic === 1 ? 'is-public' : 'is-private'">
+            {{ kb.isPublic === 1 ? '公开' : '私有' }}
+          </span>
+        </div>
+        <p class="hero-desc">{{ kb?.description || '暂无描述' }}</p>
       </div>
-      <n-space v-if="canManage">
+      <div v-if="canManage" class="hero-actions">
         <n-button size="small" @click="openCategoryCreate(0)">新建分类</n-button>
-        <n-button size="small" @click="openUpload">上传文档</n-button>
+        <n-button size="small" type="primary" @click="openUpload">上传文档</n-button>
         <n-popconfirm @positive-click="removeKb">
           <template #trigger>
-            <n-button size="small" type="error" quaternary>删除知识库</n-button>
+            <n-button size="small" type="error" quaternary>删除</n-button>
           </template>
           会级联删除所有分类与文档，确定？
         </n-popconfirm>
-      </n-space>
+      </div>
     </div>
-
-    <p class="desc">{{ kb?.description || '暂无描述' }}</p>
 
     <div class="body">
       <n-card class="side" :bordered="false" size="small">
@@ -602,32 +603,76 @@ onUnmounted(stopPolling)
 .page {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 16px;
 }
 
-.head {
+.hero {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: space-between;
+  gap: 16px;
   flex-wrap: wrap;
-  gap: 12px;
+  padding: 20px 22px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-xs);
 }
 
-.head-left {
+.back {
+  border: none;
+  background: none;
+  padding: 0;
+  color: var(--muted);
+  font-size: 12.5px;
+  cursor: pointer;
+}
+
+.back:hover {
+  color: var(--ink);
+}
+
+.hero-title {
   display: flex;
   align-items: center;
   gap: 10px;
+  margin: 8px 0 6px;
 }
 
-.head-left h2 {
+.hero-title h1 {
   margin: 0;
-  font-size: 20px;
+  font-size: 22px;
+  font-weight: 650;
+  letter-spacing: -0.02em;
 }
 
-.desc {
-  margin: 0 0 8px;
-  color: #6b7280;
+.visibility {
+  font-size: 11.5px;
+  padding: 2px 8px;
+  border-radius: 999px;
+}
+
+.visibility.is-public {
+  background: #ecfdf3;
+  color: #067647;
+}
+
+.visibility.is-private {
+  background: #fff6ed;
+  color: #b54708;
+}
+
+.hero-desc {
+  margin: 0;
+  max-width: 720px;
+  color: var(--muted);
   font-size: 13px;
+}
+
+.hero-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
 }
 
 .body {
@@ -637,10 +682,12 @@ onUnmounted(stopPolling)
 }
 
 .side {
-  width: 240px;
+  width: 248px;
   flex-shrink: 0;
-  border-radius: 12px;
-  background: #fff;
+  border-radius: 14px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-xs);
 }
 
 .side-head {
@@ -653,8 +700,10 @@ onUnmounted(stopPolling)
 .main {
   flex: 1;
   min-width: 0;
-  border-radius: 12px;
-  background: #fff;
+  border-radius: 14px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-xs);
 }
 
 .toolbar {

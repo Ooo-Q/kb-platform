@@ -244,8 +244,9 @@ onMounted(async () => {
 .qa-page {
   display: flex;
   flex-direction: column;
-  height: calc(100vh - 200px);
-  min-height: 420px;
+  height: calc(100vh - 196px);
+  min-height: 460px;
+  width: 100%;
 }
 
 .qa-card {
@@ -253,8 +254,10 @@ onMounted(async () => {
   flex-direction: column;
   flex: 1;
   min-height: 0;
-  border-radius: 12px;
+  border-radius: 16px;
+  border: 1px solid var(--border);
   background: #fff;
+  box-shadow: var(--shadow-xs);
 }
 
 .qa-head {
@@ -289,13 +292,14 @@ onMounted(async () => {
 
 .bubble {
   max-width: 86%;
-  padding: 10px 14px;
-  border-radius: 12px;
-  background: #f3f6fb;
+  padding: 11px 15px;
+  border-radius: 14px;
+  background: #f6f7f9;
+  border: 1px solid #f0f1f4;
 }
 
 .msg.user .bubble {
-  background: #2080f0;
+  background: var(--brand);
   color: #fff;
 }
 

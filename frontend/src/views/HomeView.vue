@@ -1,22 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue'
-import {
-  NButton,
-  NCard,
-  NEmpty,
-  NForm,
-  NFormItem,
-  NGi,
-  NGrid,
-  NInput,
-  NModal,
-  NPagination,
-  NSpace,
-  NSpin,
-  NSwitch,
-  NTag,
-  NText
-} from 'naive-ui'
+import { NButton, NEmpty, NForm, NFormItem, NInput, NModal, NPagination, NSpace, NSpin, NSwitch } from 'naive-ui'
 import type { FormInst, FormRules } from 'naive-ui'
 import { useRouter } from 'vue-router'
 import { kbApi } from '@/api/kb'
@@ -94,61 +78,72 @@ async function submit() {
   }
 }
 
+function initialOf(name: string) {
+  return (name || '?').trim().slice(0, 1).toUpperCase()
+}
+
 onMounted(load)
 </script>
 
 <template>
-  <div class="page">
-    <div class="hero">
+  <div class="shell page">
+    <div class="page-head">
       <div>
-        <h2>知识库</h2>
-        <n-text depth="3">共 {{ total }} 个知识库，其中本页公开 {{ publicCount }} 个</n-text>
+        <h1>知识库</h1>
+        <p class="sub">共 {{ total }} 个知识库，本页公开 {{ publicCount }} 个</p>
       </div>
-      <n-space>
+      <div class="actions">
         <n-input
           v-model:value="keyword"
-          placeholder="搜索知识库名称"
+          placeholder="搜索知识库"
           clearable
-          style="width: 220px"
+          class="search"
           @keyup.enter="handleSearch"
         />
         <n-button @click="handleSearch">搜索</n-button>
         <n-button type="primary" @click="openCreate">新建知识库</n-button>
-      </n-space>
+      </div>
     </div>
 
     <n-spin :show="loading">
-      <n-empty v-if="!loading && rows.length === 0" description="还没有知识库，点右上角新建一个" />
-      <n-grid v-else :cols="3" :x-gap="16" :y-gap="16" item-responsive responsive="screen">
-        <n-gi v-for="kb in rows" :key="kb.id" span="3 s:1">
-          <n-card :bordered="false" class="kb-card" hoverable @click="router.push(`/kb/${kb.id}`)">
-            <div class="kb-head">
-              <h3>{{ kb.name }}</h3>
-              <n-tag :type="kb.isPublic === 1 ? 'success' : 'warning'" size="small" :bordered="false">
-                {{ kb.isPublic === 1 ? '公开' : '私有' }}
-              </n-tag>
-            </div>
-            <p class="kb-desc">{{ kb.description || '暂无描述' }}</p>
-            <div class="kb-foot">
-              <n-text depth="3">{{ kb.docCount }} 篇文档</n-text>
-              <n-text depth="3">{{ kb.ownerName || '—' }}</n-text>
-            </div>
-          </n-card>
-        </n-gi>
-      </n-grid>
+      <div v-if="!loading && rows.length === 0" class="panel empty">
+        <n-empty description="还没有知识库">
+          <template #extra>
+            <n-button size="small" type="primary" @click="openCreate">新建第一个知识库</n-button>
+          </template>
+        </n-empty>
+      </div>
+
+      <div v-else class="grid">
+        <article
+          v-for="kb in rows"
+          :key="kb.id"
+          class="kb-card"
+          @click="router.push(`/kb/${kb.id}`)"
+        >
+          <div class="kb-top">
+            <span class="kb-avatar">{{ initialOf(kb.name) }}</span>
+            <span class="visibility" :class="kb.isPublic === 1 ? 'is-public' : 'is-private'">
+              {{ kb.isPublic === 1 ? '公开' : '私有' }}
+            </span>
+          </div>
+          <h3 class="kb-title">{{ kb.name }}</h3>
+          <p class="kb-desc">{{ kb.description || '暂无描述' }}</p>
+          <div class="kb-meta">
+            <span>{{ kb.docCount }} 篇文档</span>
+            <span class="meta-sep">·</span>
+            <span>{{ kb.ownerName || '—' }}</span>
+          </div>
+        </article>
+      </div>
     </n-spin>
 
     <div v-if="total > pageSize" class="pager">
-      <n-pagination
-        v-model:page="pageNum"
-        :page-size="pageSize"
-        :item-count="total"
-        @update:page="load"
-      />
+      <n-pagination v-model:page="pageNum" :page-size="pageSize" :item-count="total" @update:page="load" />
     </div>
 
     <n-modal v-model:show="showForm" preset="card" title="新建知识库" style="width: 480px">
-      <n-form ref="formRef" :model="formData" :rules="rules" label-placement="left" label-width="80">
+      <n-form ref="formRef" :model="formData" :rules="rules" label-placement="top">
         <n-form-item label="名称" path="name">
           <n-input v-model:value="formData.name" placeholder="例如：产品手册库" />
         </n-form-item>
@@ -157,10 +152,10 @@ onMounted(load)
             v-model:value="formData.description"
             type="textarea"
             :autosize="{ minRows: 2, maxRows: 4 }"
-            placeholder="可空"
+            placeholder="一句话说明这个知识库放什么（可空）"
           />
         </n-form-item>
-        <n-form-item label="公开">
+        <n-form-item label="可见性">
           <n-switch v-model:value="formData.isPublic" :checked-value="1" :unchecked-value="0">
             <template #checked>公开</template>
             <template #unchecked>私有</template>
@@ -181,65 +176,121 @@ onMounted(load)
 .page {
   display: flex;
   flex-direction: column;
+  gap: 22px;
+}
+
+.actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.search {
+  width: 240px;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
   gap: 16px;
 }
 
-.hero {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 12px;
-}
-
-.hero h2 {
-  margin: 0 0 4px;
-  font-size: 20px;
-}
-
 .kb-card {
-  height: 100%;
-  border-radius: 12px;
-  background: #fff;
+  display: flex;
+  flex-direction: column;
+  padding: 18px 20px 16px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-xs);
   cursor: pointer;
+  transition: border-color 0.16s ease, box-shadow 0.16s ease, transform 0.16s ease;
 }
 
-.kb-head {
+.kb-card:hover {
+  border-color: #d7dae2;
+  box-shadow: var(--shadow-sm);
+  transform: translateY(-2px);
+}
+
+.kb-top {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  margin-bottom: 14px;
 }
 
-.kb-head h3 {
-  margin: 0;
-  font-size: 16px;
+.kb-avatar {
+  display: inline-flex;
+  height: 38px;
+  width: 38px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 10px;
+  background: var(--brand-soft);
+  color: var(--brand-press);
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.visibility {
+  font-size: 11.5px;
+  padding: 2px 8px;
+  border-radius: 999px;
+}
+
+.visibility.is-public {
+  background: #ecfdf3;
+  color: #067647;
+}
+
+.visibility.is-private {
+  background: #fff6ed;
+  color: #b54708;
+}
+
+.kb-title {
+  margin: 0 0 6px;
+  font-size: 15.5px;
+  font-weight: 600;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .kb-desc {
-  margin: 12px 0;
+  margin: 0 0 16px;
   min-height: 40px;
-  color: #6b7280;
+  color: var(--muted);
   font-size: 13px;
+  line-height: 1.55;
   display: -webkit-box;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
 
-.kb-foot {
+.kb-meta {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  gap: 6px;
+  padding-top: 12px;
+  border-top: 1px solid #f1f2f5;
+  color: var(--muted-2);
   font-size: 12px;
+}
+
+.meta-sep {
+  color: var(--border-strong);
+}
+
+.empty {
+  padding: 56px 0;
 }
 
 .pager {
   display: flex;
   justify-content: center;
-  padding: 8px 0 24px;
+  padding: 4px 0 8px;
 }
 </style>

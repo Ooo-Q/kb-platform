@@ -39,6 +39,13 @@
 - Function Calling 三个工具：总结某分类下所有文档、对比两篇文档、列出最近更新文档
 - AI 判断何时调工具 → 调后端接口 → 结果回填 → 生成回答
 
+### 6.5 MCP Server（阶段6.5）
+- 把「向量检索 + RAG 问答」封装成 MCP Server，供 Cursor / Claude Desktop 等外部 AI 客户端通过 MCP 协议调用
+- 三个工具：list_knowledge_bases（列知识库）、search_knowledge_base（语义检索）、ask_knowledge_base（RAG 问答 + 引用）
+- 后端提供纯检索接口 POST /api/qa/search（复用 embedding + Milvus，不做 LLM 生成）
+- 鉴权沿用 JWT：MCP Server 用账号登录后端拿 token，可见性规则与网页完全一致
+- 不改变已有 RAG / Agent 逻辑，只在外面加一层协议入口
+
 ## 二、数据模型（Flyway 建表）
 
 ### kb_user 用户
@@ -197,6 +204,7 @@
 
 ### AI 问答
 - POST /api/qa/ask  {question, kbId?}  → SSE 流式返回，末尾带引用出处
+- POST /api/qa/search  {query, kbId?, topK?}  → 纯向量检索，返回片段（MCP / 外部集成用，不做 LLM）
 - GET  /api/qa/records  问答历史
 
 ### Agent

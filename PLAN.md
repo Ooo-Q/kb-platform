@@ -8,7 +8,7 @@
 - [x] docker-compose.yml（Redis/RabbitMQ/Milvus/MinIO）（2026-12-06，compose 文件已校验；起容器由用户执行）
 - [x] Flyway 集成（2026-12-06，启动自动建 flyway_schema_history；V1 建表脚本按 SPEC 随阶段 1 加入）
 - [x] Git 初始化 + .gitignore + 关联 GitHub（2026-12-06，已推送 https://github.com/Ooo-Q/kb-platform）
-- 验收：/health 返回 {code:0,message,data} ✓；docker 一键起依赖（待用户启动 Docker Desktop 后 docker compose up -d 验证）
+- 验收：/health 返回 {code:0,message,data} ✓；docker 一键起依赖（已在本机验证，容器由用户启动）
 
 ## 阶段 1：认证授权 ✅ 2026-12-06
 - [x] Flyway 建表：用户/角色/用户-角色关联（V1__init.sql，含 ADMIN/USER 角色与 admin/admin123 账号）（2026-12-06）
@@ -56,6 +56,13 @@
 - [x] Redis 接入限流：问答/Agent 每用户 20 次/分钟
 - [x] 单元测试 8 个（TextChunker 4、JwtTokenProvider 4），`mvn package` 自动执行
 - 不做：单 JWT 黑名单（规范禁止）、扫描版 PDF OCR（超出范围）
+
+## 阶段 6.5：MCP Server（知识库对外接入）✅ 2026-12-07
+- [x] 后端暴露纯检索接口 `POST /api/qa/search`（复用 embedding + Milvus，不经过 LLM）（2026-12-07）
+- [x] 新增 `mcp-server/`（Node + 官方 MCP SDK，stdio 传输），三个工具：`list_knowledge_bases` / `search_knowledge_base` / `ask_knowledge_base`（2026-12-07）
+- [x] 鉴权复用后端 JWT：MCP Server 用账号登录拿 token，可见性规则与网页完全一致（2026-12-07）
+- 验收：MCP 客户端调用三个工具全部成功 —— 列出 3 个知识库、检索命中 3 条片段（含标题/docId/相似度）、RAG 问答返回答案 + 引用出处（2026-12-07）
+- 说明：**不改动任何已有检索/问答逻辑**，只是在外面加一层协议适配；Cursor / Claude Desktop 通过 stdio 启动 `mcp-server/src/index.js` 即可调用
 
 ## 阶段 7：部署上线
 - [ ] 前后端 Dockerfile + Nginx

@@ -172,8 +172,9 @@ function handleKeydown(event: KeyboardEvent) {
 .agent-page {
   display: flex;
   flex-direction: column;
-  height: calc(100vh - 200px);
-  min-height: 420px;
+  height: calc(100vh - 196px);
+  min-height: 460px;
+  width: 100%;
 }
 
 .agent-card {
@@ -181,8 +182,10 @@ function handleKeydown(event: KeyboardEvent) {
   flex-direction: column;
   flex: 1;
   min-height: 0;
-  border-radius: 12px;
+  border-radius: 16px;
+  border: 1px solid var(--border);
   background: #fff;
+  box-shadow: var(--shadow-xs);
 }
 
 .agent-head {
@@ -229,7 +232,7 @@ function handleKeydown(event: KeyboardEvent) {
 }
 
 .msg.user .bubble {
-  background: #2080f0;
+  background: var(--brand);
   color: #fff;
 }
 

@@ -7,10 +7,12 @@
 - 管理后台：用户 / 角色 / 知识库 / 文档管理
 - 用户端：文档浏览、关键词搜索、AI 问答、上传
 - AI：RAG 问答、Agent 工具调用
+- MCP：把知识库检索/问答暴露给 Cursor、Claude Desktop（`mcp-server/`）
 
 ## 技术栈
 - **后端**：Java 21 / Spring Boot 3.5.16 / Spring Security 6 / MyBatis-Plus 3.5.18 / MySQL 8 / Redis 7 / RabbitMQ / LangChain4j / Milvus / Tika / MinIO / Flyway / Knife4j
 - **前端**：Vue 3 / Vite / TypeScript / Naive UI / Pinia / Vue Router / axios
+- **MCP**：Node.js + 官方 `@modelcontextprotocol/sdk`（stdio，独立目录 mcp-server/）
 - **工程化**：Docker Compose / Nginx / GitHub Actions
 
 ## 目录结构
@@ -19,6 +21,7 @@ kb-platform/
 ├── backend/              Spring Boot 后端（端口 8080）
 ├── frontend/             Vue3 前端（开发端口 5173，/api 由 Vite 代理转发）
 ├── docker/               中间件编排（Redis / RabbitMQ / Milvus / MinIO）
+├── mcp-server/           MCP Server（Node，把检索/问答暴露给 Cursor / Claude Desktop）
 ├── docs/                 规格（SPEC.md）、项目介绍（PROJECT_INTRO.md）、验收清单（CHECKLIST.md）
 ├── .env                  密钥（不入库）；模板见 .env.example
 └── README.md             启动与构建说明
@@ -214,6 +217,21 @@ npm run dev
 **事件格式**：`{type:token}` 文本片段、`{type:tool,name,result}` 工具调用、`{type:done}` 结束、`{type:error}`
 > 工具会按当前用户的可见性过滤数据；工具执行线程没有 SecurityContext，所以用户身份在创建工具实例时传入。
 
+### MCP Server（阶段 6.5）
+把知识库的「向量检索 + RAG 问答」通过 [MCP 协议](https://modelcontextprotocol.io) 暴露给外部 AI（Cursor / Claude Desktop）。
+
+| 工具 | 参数 | 作用 |
+|---|---|---|
+| `list_knowledge_bases` | 无 | 列出当前账号可见的知识库 |
+| `search_knowledge_base` | `query` / `kbId?` / `topK?` | 向量语义检索，返回片段 + 相似度 |
+| `ask_knowledge_base` | `question` / `kbId?` | RAG 问答，返回答案 + 引用出处 |
+
+**启动方式**：`cd mcp-server && npm install && node src/index.js`（stdio 传输，由 MCP 客户端拉起）
+**本地自测**：`cd mcp-server && node test/inmemory.mjs`
+**配置示例**：见 [mcp-server/README.md](mcp-server/README.md)
+
+> MCP Server 不实现任何检索逻辑，只调用后端已有的接口；权限沿用同一套 JWT 与可见性校验。
+
 ### 用户端页面（阶段 3 / 5 / 6）
 | 路由 | 页面 |
 |---|---|
@@ -259,6 +277,12 @@ npm run dev
 | 开发启动 | `npm run dev` |
 | 类型检查 | `npm run type-check` |
 | 生产构建 | `npm run build` |
+
+| MCP Server（在 mcp-server 目录） | 命令 |
+|---|---|---|
+| 安装依赖 | `npm install` |
+| 自测（InMemory） | `node test/inmemory.mjs` |
+| 直接运行（stdio） | `node src/index.js` |
 
 | 中间件（在 docker 目录） | 命令 |
 |---|---|

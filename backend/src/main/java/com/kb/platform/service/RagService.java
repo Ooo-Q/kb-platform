@@ -10,6 +10,8 @@ import com.kb.platform.dto.PageResult;
 import com.kb.platform.dto.QaAskRequest;
 import com.kb.platform.dto.QaRecordVO;
 import com.kb.platform.dto.QaRefVO;
+import com.kb.platform.dto.QaSearchRequest;
+import com.kb.platform.dto.SearchChunkVO;
 import com.kb.platform.entity.KbDocument;
 import com.kb.platform.entity.KbQaRecord;
 import com.kb.platform.mapper.KbDocumentMapper;
@@ -161,6 +163,44 @@ public class RagService {
         }
         log.info("RAG 检索命中 {} 条, top score={}", hits.size(), hits.get(0).score());
         return refs;
+    }
+
+    /**
+     * 纯向量检索（不做 LLM 生成），供 MCP / 外部集成使用。
+     * <p>复用与 RAG 相同的 embedding + Milvus 检索链路，只是换了个出口。</p>
+     */
+    public List<SearchChunkVO> searchChunks(QaSearchRequest request) {
+        Long userId = access.currentUserId();
+        rateLimiter.check(userId, "search", 60);
+        if (request.getKbId() != null) {
+            access.checkVisible(access.requireKb(request.getKbId()));
+        }
+        List<Long> docIdFilter = null;
+        if (request.getKbId() != null) {
+            docIdFilter = docMapper.selectList(Wrappers.<KbDocument>lambdaQuery()
+                            .eq(KbDocument::getKbId, request.getKbId()))
+                    .stream()
+                    .map(KbDocument::getId)
+                    .toList();
+        }
+        int topK = request.getTopK() == null ? ragProperties.getTopK() : request.getTopK();
+        float[] queryVector = embeddingClient.embed(request.getQuery());
+        List<MilvusVectorService.SearchHit> hits = milvusVectorService.search(queryVector, topK, docIdFilter);
+        if (hits.isEmpty()) {
+            return List.of();
+        }
+        List<Long> docIds = hits.stream().map(MilvusVectorService.SearchHit::docId).distinct().toList();
+        Map<Long, String> titleMap = new HashMap<>();
+        for (KbDocument doc : docMapper.selectBatchIds(docIds)) {
+            titleMap.put(doc.getId(), doc.getTitle());
+        }
+        List<SearchChunkVO> chunks = new ArrayList<>(hits.size());
+        for (MilvusVectorService.SearchHit hit : hits) {
+            chunks.add(new SearchChunkVO(hit.docId(), titleMap.getOrDefault(hit.docId(), "未知文档"),
+                    hit.chunkIndex(), snippet(hit.content()), hit.score()));
+        }
+        log.info("向量检索命中 {} 条，topK={}", chunks.size(), topK);
+        return chunks;
     }
 
     private String buildPrompt(String question, List<QaRefVO> refs) {

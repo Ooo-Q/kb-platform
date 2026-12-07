@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted } from 'vue'
-import { NConfigProvider, dateZhCN, zhCN } from 'naive-ui'
-import type { GlobalThemeOverrides } from 'naive-ui'
+import { NButton, NDropdown, NConfigProvider, dateZhCN, zhCN } from 'naive-ui'
+import type { DropdownOption, GlobalThemeOverrides } from 'naive-ui'
 import { useRoute, useRouter } from 'vue-router'
 import { authApi } from '@/api/auth'
 import { useUserStore } from '@/stores/user'
@@ -9,10 +9,56 @@ import { message } from '@/utils/feedback'
 
 const themeOverrides: GlobalThemeOverrides = {
   common: {
-    primaryColor: '#2080f0',
-    primaryColorHover: '#4098fc',
-    primaryColorPressed: '#1060c9',
-    borderRadius: '8px'
+    primaryColor: '#4f46e5',
+    primaryColorHover: '#6366f1',
+    primaryColorPressed: '#4338ca',
+    primaryColorSuppl: '#4f46e5',
+    infoColor: '#4f46e5',
+    borderRadius: '10px',
+    borderRadiusSmall: '8px',
+    fontFamily:
+      "-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', Inter, sans-serif",
+    textColorBase: '#101114',
+    textColor1: '#101114',
+    textColor2: '#40444d',
+    textColor3: '#767c88',
+    bodyColor: '#fafafb',
+    cardColor: '#ffffff',
+    modalColor: '#ffffff',
+    borderColor: '#e9eaee',
+    dividerColor: '#eef0f3',
+    hoverColor: '#f4f5f8',
+    tableHeaderColor: '#fafafb'
+  },
+  Card: {
+    borderRadius: '16px',
+    paddingMedium: '20px 22px'
+  },
+  Button: {
+    borderRadiusMedium: '9px',
+    fontWeight: '500',
+    heightMedium: '36px'
+  },
+  Input: {
+    borderRadius: '9px'
+  },
+  DataTable: {
+    borderRadius: '14px',
+    thColor: '#fafafb',
+    thTextColor: '#767c88',
+    thFontWeight: '500',
+    tdColorHover: '#fafbfc'
+  },
+  Menu: {
+    itemHeight: '38px',
+    borderRadius: '8px',
+    itemColorActive: '#eef0fe',
+    itemColorActiveHover: '#eef0fe',
+    itemTextColorActive: '#4338ca',
+    itemTextColorActiveHover: '#4338ca'
+  },
+  Tabs: {
+    tabTextColorActiveLine: '#101114'
   }
 }
 
@@ -20,19 +66,40 @@ const route = useRoute()
 const router = useRouter()
 const userStore = useUserStore()
 
-async function handleLogout() {
-  try {
-    await authApi.logout()
-  } catch {
-    // 无状态登出：失败也清本地
+const displayName = computed(() => userStore.user?.nickname || userStore.user?.username || '')
+const initial = computed(() => (displayName.value || '?').slice(0, 1).toUpperCase())
+
+const userMenu = computed<DropdownOption[]>(() => {
+  const items: DropdownOption[] = []
+  if (userStore.isAdmin) {
+    items.push({ label: '管理后台', key: 'admin' })
   }
-  userStore.logout()
-  message.success('已退出登录')
-  await router.push('/login')
+  items.push({ label: '问答历史', key: 'history' })
+  items.push({ type: 'divider', key: 'd1' })
+  items.push({ label: '退出登录', key: 'logout' })
+  return items
+})
+
+async function onUserMenu(key: string) {
+  if (key === 'admin') {
+    await router.push('/admin/dashboard')
+  } else if (key === 'history') {
+    await router.push('/qa')
+  } else if (key === 'logout') {
+    try {
+      await authApi.logout()
+    } catch {
+      // 无状态登出：失败也清本地
+    }
+    userStore.logout()
+    message.success('已退出登录')
+    await router.push('/login')
+  }
 }
 
 /** 管理后台用自己的整页布局，不显示站点头部/底部 */
 const isAdminArea = computed(() => route.path.startsWith('/admin'))
+const isAuthPage = computed(() => route.path === '/login' || route.path === '/register')
 
 onMounted(async () => {
   if (!userStore.token) {
@@ -50,32 +117,48 @@ onMounted(async () => {
 <template>
   <n-config-provider :locale="zhCN" :date-locale="dateZhCN" :theme-overrides="themeOverrides">
     <div class="app" :class="{ 'app-admin': isAdminArea }">
-      <header v-if="!isAdminArea" class="app-header">
-        <div class="brand">
-          <span class="logo">KB</span>
-          <div class="brand-text">
-            <h1>企业知识库平台</h1>
-            <p>文档解析 · 向量检索 · RAG 问答</p>
+      <header v-if="!isAdminArea && !isAuthPage" class="site-header">
+        <div class="shell header-inner">
+          <RouterLink to="/" class="brand">
+            <span class="mark">K</span>
+            <span class="brand-text">
+              <span class="brand-name">知识库</span>
+              <span class="brand-sub">KB Platform</span>
+            </span>
+          </RouterLink>
+
+          <nav class="nav">
+            <RouterLink to="/" class="nav-link">知识库</RouterLink>
+            <RouterLink v-if="userStore.isLoggedIn" to="/qa" class="nav-link">AI 问答</RouterLink>
+            <RouterLink v-if="userStore.isLoggedIn" to="/agent" class="nav-link">智能助手</RouterLink>
+            <RouterLink v-if="userStore.isAdmin" to="/admin/dashboard" class="nav-link">管理后台</RouterLink>
+          </nav>
+
+          <div class="header-right">
+            <n-dropdown v-if="userStore.isLoggedIn" :options="userMenu" trigger="click" @select="onUserMenu">
+              <button class="user-chip" type="button">
+                <span class="avatar">{{ initial }}</span>
+                <span class="user-name">{{ displayName }}</span>
+              </button>
+            </n-dropdown>
+            <RouterLink v-else to="/login">
+              <n-button size="small" type="primary">登录</n-button>
+            </RouterLink>
           </div>
         </div>
-        <nav class="nav">
-          <RouterLink to="/">知识库</RouterLink>
-          <RouterLink v-if="userStore.isLoggedIn" to="/qa">AI 问答</RouterLink>
-          <RouterLink v-if="userStore.isLoggedIn" to="/agent">智能助手</RouterLink>
-          <RouterLink v-if="userStore.isAdmin" to="/admin/dashboard">管理后台</RouterLink>
-          <RouterLink v-if="!userStore.isLoggedIn" to="/login">登录</RouterLink>
-          <template v-else>
-            <span class="nav-user">{{ userStore.user?.nickname || userStore.user?.username }}</span>
-            <a href="javascript:;" @click="handleLogout">退出</a>
-          </template>
-        </nav>
       </header>
 
-      <main :class="isAdminArea ? 'app-main-plain' : 'app-main'">
+      <main :class="isAdminArea ? 'app-main-plain' : isAuthPage ? 'app-main-plain' : 'app-main'">
         <RouterView />
       </main>
 
-      <footer v-if="!isAdminArea" class="app-footer">kb-platform · 阶段 2 管理后台</footer>
+      <footer v-if="!isAdminArea && !isAuthPage" class="site-footer">
+        <div class="shell footer-inner">
+          <span>© 2026 KB Platform</span>
+          <span class="dot">·</span>
+          <span>企业知识库 · RAG 问答</span>
+        </div>
+      </footer>
     </div>
   </n-config-provider>
 </template>
@@ -85,6 +168,7 @@ onMounted(async () => {
   display: flex;
   min-height: 100%;
   flex-direction: column;
+  background: var(--bg);
 }
 
 .app-admin {
@@ -92,73 +176,138 @@ onMounted(async () => {
   min-height: 0;
 }
 
-.app-header {
+.site-header {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  height: var(--header-h);
+  background: rgba(255, 255, 255, 0.82);
+  backdrop-filter: saturate(180%) blur(12px);
+  border-bottom: 1px solid var(--border);
+}
+
+.header-inner {
   display: flex;
+  height: var(--header-h);
   align-items: center;
-  justify-content: space-between;
-  padding: 16px 24px;
-  background: linear-gradient(135deg, #1d4ed8, #3b82f6);
-  color: #fff;
+  gap: 28px;
 }
 
 .brand {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 10px;
+  flex: none;
 }
 
-.logo {
+.mark {
   display: inline-flex;
-  width: 40px;
-  height: 40px;
+  height: 28px;
+  width: 28px;
   align-items: center;
   justify-content: center;
-  border-radius: 10px;
-  background: rgba(255, 255, 255, 0.18);
+  border-radius: 8px;
+  background: linear-gradient(135deg, #4f46e5, #7c3aed);
+  color: #fff;
   font-weight: 700;
-  letter-spacing: 1px;
+  font-size: 14px;
+  box-shadow: 0 2px 6px var(--brand-glow);
 }
 
-.brand-text h1 {
-  margin: 0;
-  font-size: 18px;
+.brand-text {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.15;
+}
+
+.brand-name {
+  font-size: 14px;
   font-weight: 600;
+  letter-spacing: -0.01em;
 }
 
-.brand-text p {
-  margin: 2px 0 0;
-  font-size: 12px;
-  opacity: 0.85;
+.brand-sub {
+  font-size: 10.5px;
+  color: var(--muted-2);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
 }
 
 .nav {
   display: flex;
+  align-items: center;
+  gap: 4px;
+  flex: 1;
+}
+
+.nav-link {
+  padding: 6px 12px;
+  border-radius: 8px;
+  color: var(--muted);
+  font-size: 13.5px;
+  font-weight: 500;
+  transition: color 0.15s ease, background 0.15s ease;
+}
+
+.nav-link:hover {
+  color: var(--ink);
+  background: var(--surface-2);
+}
+
+.nav-link.router-link-exact-active {
+  color: var(--ink);
+  background: var(--surface-2);
+}
+
+.header-right {
+  display: flex;
+  align-items: center;
   gap: 8px;
 }
 
-.nav a {
-  padding: 6px 12px;
-  border-radius: 8px;
-  font-size: 14px;
+.user-chip {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 10px 4px 4px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface);
+  cursor: pointer;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
 }
 
-.nav a:hover,
-.nav a.router-link-active {
-  background: rgba(255, 255, 255, 0.18);
+.user-chip:hover {
+  border-color: var(--border-strong);
+  box-shadow: var(--shadow-xs);
 }
 
-.nav-user {
-  padding: 6px 10px;
-  font-size: 14px;
-  opacity: 0.9;
+.avatar {
+  display: inline-flex;
+  height: 26px;
+  width: 26px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: var(--brand-soft);
+  color: var(--brand-press);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.user-name {
+  font-size: 13px;
+  color: var(--ink-2);
+  max-width: 120px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .app-main {
   width: 100%;
-  max-width: 1080px;
-  margin: 0 auto;
   flex: 1;
-  padding: 24px 16px;
+  padding: 28px 0 56px;
 }
 
 .app-main-plain {
@@ -166,10 +315,21 @@ onMounted(async () => {
   min-height: 0;
 }
 
-.app-footer {
-  padding: 16px;
-  text-align: center;
-  color: #909399;
+.site-footer {
+  border-top: 1px solid var(--border);
+  padding: 18px 0;
+  background: var(--surface);
+}
+
+.footer-inner {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--muted-2);
   font-size: 12px;
+}
+
+.dot {
+  color: var(--border-strong);
 }
 </style>

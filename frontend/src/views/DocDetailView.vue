@@ -73,16 +73,22 @@ onUnmounted(stopPolling)
 </script>
 
 <template>
-  <div class="page">
-    <div class="head">
-      <n-space align="center">
-        <n-button quaternary size="small" @click="router.back()">← 返回</n-button>
-        <h2>{{ doc?.title ?? '加载中…' }}</h2>
-      </n-space>
-      <n-space>
+  <div class="shell page">
+    <div class="hero">
+      <div class="hero-main">
+        <button class="back" type="button" @click="router.back()">← 返回</button>
+        <div class="hero-title">
+          <h1>{{ doc?.title ?? '加载中…' }}</h1>
+          <span v-if="doc" class="visibility" :class="'s' + doc.status">
+            {{ statusMap[doc.status]?.text ?? '未知' }}
+          </span>
+        </div>
+        <p class="hero-desc">{{ doc?.kbName ? '所属知识库：' + doc.kbName : '文档详情' }}</p>
+      </div>
+      <div class="hero-actions">
         <n-button v-if="doc?.kbId" size="small" @click="router.push(`/kb/${doc.kbId}`)">所属知识库</n-button>
         <n-button size="small" type="primary" :disabled="!doc?.downloadUrl" @click="download">下载原文件</n-button>
-      </n-space>
+      </div>
     </div>
 
     <n-card :bordered="false" class="card" :loading="loading">
@@ -115,7 +121,7 @@ onUnmounted(stopPolling)
       <pre v-if="doc?.content" class="preview">{{ doc.content }}</pre>
       <n-empty
         v-else
-        description="文档尚未解析（阶段 4 接入 Tika 解析后，这里会显示纯文本）"
+        description="文档尚未解析完成，稍等片刻或检查处理状态"
         size="small"
       />
     </n-card>
@@ -129,22 +135,84 @@ onUnmounted(stopPolling)
   gap: 16px;
 }
 
-.head {
+.hero {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: space-between;
+  gap: 16px;
   flex-wrap: wrap;
-  gap: 12px;
+  padding: 20px 22px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-xs);
 }
 
-.head h2 {
+.back {
+  border: none;
+  background: none;
+  padding: 0;
+  color: var(--muted);
+  font-size: 12.5px;
+  cursor: pointer;
+}
+
+.back:hover {
+  color: var(--ink);
+}
+
+.hero-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 8px 0 6px;
+}
+
+.hero-title h1 {
   margin: 0;
-  font-size: 20px;
+  font-size: 22px;
+  font-weight: 650;
+  letter-spacing: -0.02em;
+}
+
+.visibility {
+  font-size: 11.5px;
+  padding: 2px 8px;
+  border-radius: 999px;
+}
+
+.visibility.s0 {
+  background: #fff6ed;
+  color: #b54708;
+}
+
+.visibility.s1 {
+  background: #ecfdf3;
+  color: #067647;
+}
+
+.visibility.s2 {
+  background: #fef3f2;
+  color: #b42318;
+}
+
+.hero-desc {
+  margin: 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.hero-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
 }
 
 .card {
-  border-radius: 12px;
-  background: #fff;
+  border-radius: 14px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-xs);
 }
 
 .preview {

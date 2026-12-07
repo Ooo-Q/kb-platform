@@ -96,12 +96,20 @@
 | 6.4 | 同时上传多个文档 | 各自排队处理，状态独立流转 |
 | 6.5 | 问答过程中刷新浏览器 | 连接断开；重新提问可恢复 |
 
-## 7. 工程与仓库
+## 7. MCP Server（阶段 6.5）
 
 | # | 操作 | 预期 |
 |---|---|---|
-| 7.1 | git status | 看不到 .env、target/、node_modules/、dist/ |
-| 7.2 | 仓库里搜索 D:\RJ 或 C:\Users | 只有 README/文档里的示例路径，代码中为 0 |
-| 7.3 | mvn -f backend\pom.xml clean package | BUILD SUCCESS |
-| 7.4 | cd frontend 后 npm run build | 构建成功，无 TS 报错 |
-| 7.5 | 打开 http://localhost:8080/doc.html | 所有接口都能看到分组与说明 |
+| 7.1 | 启动后端后执行 `cd mcp-server && npm install && node test/inmemory.mjs` | 打印三个工具名，并输出知识库列表、检索片段、问答答案与引用 |
+| 7.2 | 在 Cursor 配置 MCP（按 mcp-server/README.md）后问"用 kb-platform 查一下安装端口被占用怎么办" | Cursor 调用 `search_knowledge_base` 或 `ask_knowledge_base`，返回带《安装手册》/《常见问题》的回答 |
+| 7.3 | 用 demo 账号的 MCP 配置问"请假制度" | 检索不到私有库内容（可见性规则与网页一致） |
+
+## 8. 工程与仓库
+
+| # | 操作 | 预期 |
+|---|---|---|
+| 8.1 | git status | 看不到 .env、target/、node_modules/、dist/、mcp-server/.env |
+| 8.2 | 仓库里搜索 D:\RJ 或 C:\Users | 只有 README/文档里的示例路径，代码中为 0 |
+| 8.3 | mvn -f backend\pom.xml clean package | BUILD SUCCESS，且 Tests run: 8 |
+| 8.4 | cd frontend 后 npm run build | 构建成功，无 TS 报错 |
+| 8.5 | 打开 http://localhost:8080/doc.html | 所有接口都能看到分组与说明（含"向量检索"） |

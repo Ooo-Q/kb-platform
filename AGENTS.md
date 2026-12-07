@@ -32,10 +32,14 @@
 - Docker Compose、Nginx、GitHub Actions
 - 统一响应 Result / 统一异常 / 参数校验
 
+### 扩展（阶段 6.5）
+- MCP Server：Node.js + 官方 `@modelcontextprotocol/sdk`（stdio 传输，目录 `mcp-server/`）
+
 ## 3. 目录结构
 - backend/ 后端（Spring Boot）
 - frontend/ 前端（Vue3，一个项目，路由区分 /admin 与 /）
 - docker/docker-compose.yml 中间件编排
+- mcp-server/ MCP Server（Node，把知识库检索/问答暴露给 Cursor、Claude Desktop 等外部 AI）
 - docs/ 文档
 
 ## 4. 环境与密钥规范（安全红线）
@@ -116,8 +120,9 @@
 - 禁止跳过或打乱阶段顺序（按 PLAN.md 阶段 0→7 依次开发，先业务后 AI）
 
 ## 14. 当前进度
-- 当前阶段：6 已完成（2026-12-07），准备进入阶段 7
+- 当前阶段：6.5 已完成（2026-12-07），准备进入阶段 7
 - 已完成：阶段 0 工程地基；阶段 1 认证授权；阶段 2 管理后台；阶段 3 业务核心；阶段 4 文档向量化；阶段 5 RAG 问答；阶段 6 Agent 工具调用（LangChain4j @Tool + AiServices，三个工具 summarizeCategory/compareDocs/listRecentDocs，/api/agent/chat SSE 流式，前端 /agent 页）
+- 阶段 6.5 已完成（2026-12-07）：MCP Server —— `mcp-server/` 把"向量检索 + RAG 问答"封装为 MCP 工具（list/search/ask），后端新增 `POST /api/qa/search`；Cursor / Claude Desktop 可通过 stdio 调用，可见性规则与网页一致
 - 下一步：阶段 7 部署上线（前后端 Dockerfile + Nginx + 完整 docker-compose + GitHub Actions + 云服务器）
 - 工程维护（2026-12-07）：清理了 IDEA 误导入的 Maven 项目；构建以命令行为准，Maven 与依赖仓库位置见 README「命令行启动与构建」
 - 工程优化（2026-12-07，非阶段）：补用户端注册页、后台知识库/文档管理页、数据概览真实统计；删除用户时释放用户名（可同名重注册）；Redis 接入问答/Agent 限流（20 次/分钟）；新增 8 个单元测试（切片 4 + JWT 4）
