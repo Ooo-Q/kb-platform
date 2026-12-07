@@ -8,7 +8,25 @@ const routes: RouteRecordRaw[] = [
     path: '/',
     name: 'home',
     component: () => import('@/views/HomeView.vue'),
-    meta: { title: '首页' }
+    meta: { title: '知识库', requiresAuth: true }
+  },
+  {
+    path: '/login',
+    name: 'login',
+    component: () => import('@/views/LoginView.vue'),
+    meta: { title: '登录' }
+  },
+  {
+    path: '/kb/:id',
+    name: 'kb-detail',
+    component: () => import('@/views/KbDetailView.vue'),
+    meta: { title: '知识库详情', requiresAuth: true }
+  },
+  {
+    path: '/doc/:id',
+    name: 'doc-detail',
+    component: () => import('@/views/DocDetailView.vue'),
+    meta: { title: '文档详情', requiresAuth: true }
   },
   {
     path: '/admin/login',
@@ -55,11 +73,20 @@ const router = createRouter({
   routes
 })
 
-/** /admin/** 需要登录且是 ADMIN；已登录管理员访问登录页则直接进后台 */
+/**
+ * 守卫：
+ * 1) 用户端页面（requiresAuth）未登录 → /login
+ * 2) /admin/** 需要登录且是 ADMIN
+ * 3) 已登录访问登录页 → 回首页（管理员回后台）
+ */
 router.beforeEach((to) => {
   const userStore = useUserStore(pinia)
-  const isAdminArea = to.path.startsWith('/admin') && to.name !== 'admin-login'
 
+  if (to.meta.requiresAuth && !userStore.isLoggedIn) {
+    return { name: 'login', query: { redirect: to.fullPath } }
+  }
+
+  const isAdminArea = to.path.startsWith('/admin') && to.name !== 'admin-login'
   if (isAdminArea) {
     if (!userStore.isLoggedIn) {
       return { name: 'admin-login', query: { redirect: to.fullPath } }
@@ -71,6 +98,9 @@ router.beforeEach((to) => {
 
   if (to.name === 'admin-login' && userStore.isLoggedIn && userStore.isAdmin) {
     return { name: 'admin-dashboard' }
+  }
+  if (to.name === 'login' && userStore.isLoggedIn) {
+    return { name: 'home' }
   }
 
   return true

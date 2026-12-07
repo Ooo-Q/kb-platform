@@ -81,6 +81,14 @@ app:
     secret: ${JWT_SECRET:kb-platform-dev-jwt-secret-please-change-in-production-2026}
     # token 有效期：24 小时（SPEC 规定）
     expiration-hours: 24
+  storage:
+    # 对象存储（docker 里的 pgsty/silo，S3 协议，宿主机 9100 -> 容器 9000）
+    endpoint: ${MINIO_ENDPOINT:http://localhost:9100}
+    access-key: ${MINIO_ACCESS_KEY:minioadmin}
+    secret-key: ${MINIO_SECRET_KEY:minioadmin}
+    bucket: ${MINIO_BUCKET:kb-docs}
+    # 下载链接有效期（分钟）
+    presigned-expire-minutes: 60
 
 logging:
   level:

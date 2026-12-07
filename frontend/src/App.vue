@@ -2,9 +2,10 @@
 import { computed, onMounted } from 'vue'
 import { NConfigProvider, dateZhCN, zhCN } from 'naive-ui'
 import type { GlobalThemeOverrides } from 'naive-ui'
-import { useRoute } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import { authApi } from '@/api/auth'
 import { useUserStore } from '@/stores/user'
+import { message } from '@/utils/feedback'
 
 const themeOverrides: GlobalThemeOverrides = {
   common: {
@@ -16,7 +17,19 @@ const themeOverrides: GlobalThemeOverrides = {
 }
 
 const route = useRoute()
+const router = useRouter()
 const userStore = useUserStore()
+
+async function handleLogout() {
+  try {
+    await authApi.logout()
+  } catch {
+    // 无状态登出：失败也清本地
+  }
+  userStore.logout()
+  message.success('已退出登录')
+  await router.push('/login')
+}
 
 /** 管理后台用自己的整页布局，不显示站点头部/底部 */
 const isAdminArea = computed(() => route.path.startsWith('/admin'))
@@ -46,8 +59,13 @@ onMounted(async () => {
           </div>
         </div>
         <nav class="nav">
-          <RouterLink to="/">首页</RouterLink>
+          <RouterLink to="/">知识库</RouterLink>
           <RouterLink v-if="userStore.isAdmin" to="/admin/dashboard">管理后台</RouterLink>
+          <RouterLink v-if="!userStore.isLoggedIn" to="/login">登录</RouterLink>
+          <template v-else>
+            <span class="nav-user">{{ userStore.user?.nickname || userStore.user?.username }}</span>
+            <a href="javascript:;" @click="handleLogout">退出</a>
+          </template>
         </nav>
       </header>
 
@@ -125,6 +143,12 @@ onMounted(async () => {
 .nav a:hover,
 .nav a.router-link-active {
   background: rgba(255, 255, 255, 0.18);
+}
+
+.nav-user {
+  padding: 6px 10px;
+  font-size: 14px;
+  opacity: 0.9;
 }
 
 .app-main {

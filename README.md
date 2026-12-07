@@ -133,6 +133,39 @@ npm run dev
 | `/admin/users` | 用户管理（搜索、分页、新增、编辑、删除、分配角色、禁用/启用） |
 | `/admin/roles` | 角色管理（新增、编辑、删除） |
 
+### 知识库 / 分类 / 标签 / 文档（阶段 3）
+| 方法 | 路径 | 说明 |
+|---|---|---|
+| GET | `/api/kb` | 知识库分页列表（公开库 + 自己的私有库；ADMIN 看全部） |
+| GET | `/api/kb/{id}` | 知识库详情 |
+| POST | `/api/kb` | 创建知识库（owner 为当前用户） |
+| PUT | `/api/kb/{id}` | 编辑（仅 owner / ADMIN） |
+| DELETE | `/api/kb/{id}` | 删除（级联分类、文档、对象存储文件） |
+| GET | `/api/category?kbId=` | 分类树 |
+| POST | `/api/category` | 新增分类（parentId=0 为顶级） |
+| PUT | `/api/category/{id}` | 编辑分类 |
+| DELETE | `/api/category/{id}` | 删除分类（级联子分类，文档分类置空） |
+| GET | `/api/tag` | 标签列表 |
+| POST | `/api/tag` | 新增标签（名称唯一） |
+| DELETE | `/api/tag/{id}` | 删除标签（同时删文档-标签关联） |
+| POST | `/api/doc/upload` | multipart 上传：file + kbId + categoryId? + tags?（逗号分隔） |
+| GET | `/api/doc` | 文档分页列表（kbId / categoryId / keyword） |
+| GET | `/api/doc/{id}` | 文档详情（含纯文本预览与预签名下载地址） |
+| PUT | `/api/doc/{id}` | 编辑标题 / 分类 / 标签 |
+| DELETE | `/api/doc/{id}` | 删除文档（含对象存储文件与标签关联） |
+| GET | `/api/doc/search?keyword=` | 关键词搜索（标题 + 内容，最多 50 条） |
+
+> 可见性：`is_public=1` 所有人可见；私有库仅 owner 和 ADMIN 可见/可操作。
+> 文档状态：上传后为 `0=处理中`，阶段 4 接入解析与向量化后才会变成 `1=已完成`。
+
+### 用户端页面（阶段 3）
+| 路由 | 页面 |
+|---|---|
+| `/login` | 用户登录（用户端页面都要求登录） |
+| `/` | 知识库列表（搜索、分页、新建知识库） |
+| `/kb/:id` | 知识库详情（分类树筛选 + 文档表格 + 上传/编辑/删除） |
+| `/doc/:id` | 文档详情（元数据、标签、状态、下载原文件、内容预览） |
+
 ## 统一约定
 - 响应体：`{ code, message, data }`，code=0 成功，400 参数错 / 401 未认证 / 403 无权限 / 500 服务错，HTTP 状态码同步
 - 分页：参数 `pageNum`（默认 1）、`pageSize`（默认 10），返回 `{ total, list }`
