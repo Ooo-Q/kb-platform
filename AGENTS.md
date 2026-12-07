@@ -119,6 +119,7 @@
 - 当前阶段：1 已完成（2026-12-06），准备进入阶段 2
 - 已完成：阶段 0 工程地基；阶段 1 认证授权（V1 建三表 + 初始化 ADMIN/USER 与 admin 账号；Spring Security 6 lambda DSL + 单 JWT 24h；注册/登录/登出/me 四个接口；/api/admin/** 仅 ADMIN）
 - 下一步：阶段 2 管理后台（admin 布局 + 登录页 + 用户 CRUD + 角色 CRUD）
+- 工程维护（2026-12-07）：清理了 IDEA 误导入的 Maven 项目；构建以命令行为准，Maven 与依赖仓库位置见 README「命令行启动与构建」
 
 ## 附录：操作分工约定（重要，AI 必守）
 

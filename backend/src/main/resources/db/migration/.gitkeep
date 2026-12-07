@@ -1,3 +1,0 @@
-# Flyway 迁移脚本目录
-# V1__init.sql（用户/角色/用户-角色表 + 初始化 ADMIN/USER 角色 + admin 账号）将在阶段 1 加入。
-# 约定：已执行过的脚本不得修改，只能新增 V2__xxx.sql、V3__xxx.sql。

@@ -21,7 +21,7 @@ kb-platform/
 ├── docker/               中间件编排（Redis / RabbitMQ / Milvus / MinIO）
 ├── docs/                 需求与规格文档（SPEC.md）
 ├── .env                  密钥（不入库）；模板见 .env.example
-└── .tools/               本地工具链（Maven 发行包、本地仓库，不入库）
+└── README.md             启动与构建说明
 ```
 
 ## 环境要求
@@ -29,6 +29,7 @@ kb-platform/
 |---|---|---|
 | JDK | 21 | 本机 `D:\RJ\jdk21` |
 | Node.js | 20+ | 本机 v24 |
+| Maven | 3.9+ | 本机 `D:\RJ\Maven\apache-maven-3.9.4`（未加入 PATH） |
 | MySQL | 8.0 | 本机安装，端口 3306 |
 | Docker Desktop | 最新 | 跑 Redis / RabbitMQ / Milvus / MinIO |
 
@@ -70,16 +71,19 @@ MYSQL_PORT=3306
 MYSQL_DATABASE=kb_platform
 MYSQL_USERNAME=root
 MYSQL_PASSWORD=你的本机密码
-JWT_SECRET=至少32字节的随机字符串（不填会使用开发默认值）
+JWT_SECRET=改成你自己的随机串（至少32字节）
 ```
 后端通过 `spring.config.import` 把根目录 `.env` 当 properties 读入，前端零 key。
 
 ### 4. 启动后端
-```bash
-cd backend
-export JAVA_HOME="D:\RJ\jdk21"
-../.tools/apache-maven-3.9.9/bin/mvn spring-boot:run
+
+在**项目根目录** `C:\Users\y1225\Desktop\kb-platform` 打开 cmd，执行：
+
+```bat
+set JAVA_HOME=D:\RJ\jdk21
+D:\RJ\Maven\apache-maven-3.9.4\bin\mvn.cmd -f backend\pom.xml spring-boot:run
 ```
+启动成功的标志：控制台出现 `Tomcat started on port 8080` 和 `Started KbPlatformApplication`；停止按 `Ctrl + C`。
 - 健康检查：<http://localhost:8080/health>
 - 接口文档：<http://localhost:8080/doc.html>
 
@@ -111,14 +115,55 @@ npm run dev
 - 请求前缀：前端统一 `/api`，开发期由 Vite proxy 转发到 8080，后端不配 CORS
 - 数据库变更：只许新增 Flyway 脚本，不改已执行过的脚本
 
-## 常用命令
+## 命令行启动与构建（本项目不用 IDE）
+
+用的就是**你本机已有的 Maven**，项目里不再带一套：
+
+| 东西 | 本机位置 |
+|---|---|
+| JDK | `D:\RJ\jdk21`（用环境变量 `JAVA_HOME` 指定） |
+| Maven | `D:\RJ\Maven\apache-maven-3.9.4`（没加进 PATH，所以命令写全路径） |
+| 依赖仓库 | `D:\RJ\Maven\mvn_repo`（`conf/settings.xml` 里用 `<localRepository>` 固定；IDEA 的 Maven 设置也用同一个） |
+| 镜像 | `conf/settings.xml` 里的阿里云 `https://maven.aliyun.com/repository/public` |
+
+**以下命令都在项目根目录执行**；每次新开 cmd 窗口先 `set JAVA_HOME=D:\RJ\jdk21`（只对当前窗口有效）。
+
+> 本机的 `java` 已经在 PATH 里（`D:\RJ\jdk21`），所以不设 `JAVA_HOME` 其实也能跑；写上更保险，换电脑时这一条是必须的。
+
 | 操作 | 命令 |
 |---|---|
-| 后端打包 | `cd backend && ../.tools/apache-maven-3.9.9/bin/mvn -DskipTests package` |
-| 后端测试 | `cd backend && ../.tools/apache-maven-3.9.9/bin/mvn test` |
-| 前端类型检查 | `cd frontend && npm run type-check` |
-| 前端构建 | `cd frontend && npm run build` |
-| 中间件停止 | `cd docker && docker compose down` |
+| 启动后端 | `D:\RJ\Maven\apache-maven-3.9.4\bin\mvn.cmd -f backend\pom.xml spring-boot:run` |
+| 清理打包 | `D:\RJ\Maven\apache-maven-3.9.4\bin\mvn.cmd -f backend\pom.xml clean package` |
+| 跑单元测试 | `D:\RJ\Maven\apache-maven-3.9.4\bin\mvn.cmd -f backend\pom.xml test` |
+| 跑打好的 jar | `cd backend` → `java -jar target\kb-platform-backend.jar` |
 
-> Maven 说明：本机未安装全局 Maven，项目内 `.tools/apache-maven-3.9.9` 是本地发行包（已 gitignore），
-> 并通过 `.tools/settings.xml` 使用阿里云镜像。若你自己装了 Maven，把 `../.tools/apache-maven-3.9.9/bin/mvn` 换成 `mvn` 即可。
+| 前端（在 frontend 目录） | 命令 |
+|---|---|
+| 安装依赖 | `npm install` |
+| 开发启动 | `npm run dev` |
+| 类型检查 | `npm run type-check` |
+| 生产构建 | `npm run build` |
+
+| 中间件（在 docker 目录） | 命令 |
+|---|---|
+| 启动 | `docker compose up -d` |
+| 查看状态 | `docker compose ps` |
+| 停止（数据保留） | `docker compose down` |
+| 停止并删数据 | `docker compose down -v` |
+
+> 如果哪天把 `D:\RJ\Maven\apache-maven-3.9.4\bin` 加进系统 PATH、把 `JAVA_HOME` 设成系统环境变量，
+> 上面所有命令都能简化成 `mvn -f backend\pom.xml ...`。
+
+### 换到别的电脑上怎么跑
+
+| 步骤 | 做什么 |
+|---|---|
+| 1 | 装 JDK 21，设置 `JAVA_HOME` |
+| 2 | 装 Maven 3.9+，在 `conf/settings.xml` 里配国内镜像（用 IDEA 自带的 Maven 也行） |
+| 3 | `copy .env.example .env`，填两个 AI key + MySQL 账号密码 |
+| 4 | MySQL 建库：`CREATE DATABASE kb_platform DEFAULT CHARACTER SET utf8mb4;` |
+| 5 | `cd docker` → `docker compose up -d` |
+| 6 | `cd backend` → `mvn spring-boot:run`（Flyway 自动建表） |
+| 7 | `cd frontend` → `npm install` → `npm run dev` |
+
+> 仓库里不含任何绝对路径；`.tools` 已删除，依赖仓库不进 Git，所以换电脑按上面 7 步就能跑起来。
