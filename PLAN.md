@@ -43,10 +43,10 @@
 - [x] 问答记录入库（kb_qa_record：问题/答案/引用 JSON/时间）（2026-12-07）
 - 验收：提问后 AI 带引用出处、流式回答（2026-12-07 实测：25 个 token 事件流式返回；答案"保修期三年"来自资料；引用 1 条含 docId/标题/摘要；记录已入库且 refs 完整）
 
-## 阶段 6：Agent 工具调用
-- [ ] Function Calling 定义工具
-- [ ] "总结分类/对比文档/列最近更新"
-- 验收：AI 能调后端接口完成任务
+## 阶段 6：Agent 工具调用 ✅ 2026-12-07
+- [x] Function Calling 定义工具（LangChain4j @Tool + AiServices，最多 3 轮工具调用）（2026-12-07）
+- [x] "总结分类 / 对比文档 / 列最近更新"（summarizeCategory / compareDocs / listRecentDocs，按当前用户可见性过滤）（2026-12-07）
+- 验收：AI 能调后端接口完成任务（2026-12-07 实测：三个问题分别触发 listRecentDocs / summarizeCategory / compareDocs，SSE 推送 tool 事件并给出正确回答）
 
 ## 阶段 7：部署上线
 - [ ] 前后端 Dockerfile + Nginx

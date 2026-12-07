@@ -21,8 +21,6 @@ import dev.langchain4j.data.message.UserMessage;
 import dev.langchain4j.model.chat.StreamingChatModel;
 import dev.langchain4j.model.chat.response.ChatResponse;
 import dev.langchain4j.model.chat.response.StreamingChatResponseHandler;
-import dev.langchain4j.model.openai.OpenAiStreamingChatModel;
-import jakarta.annotation.PostConstruct;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.scheduling.concurrent.ThreadPoolTaskExecutor;
@@ -59,22 +57,7 @@ public class RagService {
     private final KbAccessHelper access;
     private final ObjectMapper objectMapper;
     private final ThreadPoolTaskExecutor qaExecutor;
-
-    private StreamingChatModel chatModel;
-
-    @PostConstruct
-    public void init() {
-        if (!StringUtils.hasText(chatProperties.getApiKey())) {
-            log.warn("未配置 DEEPSEEK_API_KEY，AI 问答不可用");
-        }
-        this.chatModel = OpenAiStreamingChatModel.builder()
-                .baseUrl(chatProperties.getBaseUrl())
-                .apiKey(chatProperties.getApiKey())
-                .modelName(chatProperties.getModel())
-                .temperature(chatProperties.getTemperature())
-                .maxTokens(chatProperties.getMaxTokens())
-                .build();
-    }
+    private final StreamingChatModel chatModel;
 
     /** 发起提问，立即返回 SseEmitter，实际生成在独立线程里跑 */
     public SseEmitter ask(QaAskRequest request) {

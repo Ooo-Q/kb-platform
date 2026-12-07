@@ -92,6 +92,13 @@
             <scope>runtime</scope>
         </dependency>
 
+        <!-- LangChain4j：AI Services + Function Calling（工具调用） -->
+        <dependency>
+            <groupId>dev.langchain4j</groupId>
+            <artifactId>langchain4j</artifactId>
+            <version>${langchain4j.version}</version>
+        </dependency>
+
         <!-- LangChain4j：调用 DeepSeek 做流式问答（1.x 稳定版） -->
         <dependency>
             <groupId>dev.langchain4j</groupId>

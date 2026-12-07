@@ -35,6 +35,12 @@ const routes: RouteRecordRaw[] = [
     meta: { title: 'AI 问答', requiresAuth: true }
   },
   {
+    path: '/agent',
+    name: 'agent',
+    component: () => import('@/views/AgentView.vue'),
+    meta: { title: '智能助手', requiresAuth: true }
+  },
+  {
     path: '/admin/login',
     name: 'admin-login',
     component: () => import('@/views/admin/LoginView.vue'),

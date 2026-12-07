@@ -187,7 +187,22 @@ npm run dev
 ```
 > SSE 请求需要带 `Authorization` 头，所以前端用 `fetch` 读流而不是浏览器 `EventSource`（后者不能加请求头）。
 
-### 用户端页面（阶段 3 / 5）
+### Agent 工具调用（阶段 6）
+| 方法 | 路径 | 说明 |
+|---|---|---|
+| POST | `/api/agent/chat` | Agent 对话，**SSE 流式**；body：`{message}` |
+
+**三个工具（Function Calling）**
+| 工具 | 参数 | 作用 |
+|---|---|---|
+| `summarizeCategory` | `categoryId` | 汇总该分类（含子分类）下所有文档的主要内容 |
+| `compareDocs` | `docId1`, `docId2` | 返回两篇文档内容，供模型做对比 |
+| `listRecentDocs` | `limit`（默认 10） | 列出最近更新的文档（id / 标题 / 知识库 / 时间） |
+
+**事件格式**：`{type:token}` 文本片段、`{type:tool,name,result}` 工具调用、`{type:done}` 结束、`{type:error}`
+> 工具会按当前用户的可见性过滤数据；工具执行线程没有 SecurityContext，所以用户身份在创建工具实例时传入。
+
+### 用户端页面（阶段 3 / 5 / 6）
 | 路由 | 页面 |
 |---|---|
 | `/login` | 用户登录（用户端页面都要求登录） |
@@ -195,6 +210,7 @@ npm run dev
 | `/kb/:id` | 知识库详情（分类树筛选 + 文档表格 + 上传/编辑/删除） |
 | `/doc/:id` | 文档详情（元数据、标签、状态、下载原文件、内容预览） |
 | `/qa` | AI 问答（可选择知识库，流式回答 + 引用出处） |
+| `/agent` | 智能助手（Function Calling，会显示调用了哪个工具） |
 
 ## 统一约定
 - 响应体：`{ code, message, data }`，code=0 成功，400 参数错 / 401 未认证 / 403 无权限 / 500 服务错，HTTP 状态码同步
