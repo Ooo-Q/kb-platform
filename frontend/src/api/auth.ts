@@ -26,5 +26,9 @@ export const authApi = {
   login: (payload: LoginPayload) => http.post<LoginResult>('/auth/login', payload),
   register: (payload: RegisterPayload) => http.post<UserInfo>('/auth/register', payload),
   logout: () => http.post<void>('/auth/logout'),
-  me: () => http.get<UserInfo>('/auth/me')
+  me: () => http.get<UserInfo>('/auth/me'),
+  updateProfile: (payload: { username: string; nickname: string; email?: string }) =>
+    http.put<UserInfo>('/auth/me', payload),
+  changePassword: (payload: { oldPassword: string; newPassword: string }) =>
+    http.put<void>('/auth/password', payload)
 }
