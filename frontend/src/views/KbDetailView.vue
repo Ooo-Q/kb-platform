@@ -2,9 +2,8 @@
 import { computed, h, onMounted, onUnmounted, reactive, ref } from 'vue'
 import {
   NButton,
-  NCard,
   NDataTable,
-  NEmpty,
+  NDropdown,
   NForm,
   NFormItem,
   NInput,
@@ -13,14 +12,14 @@ import {
   NSelect,
   NSpace,
   NTag,
-  NText,
-  NTree,
   NUpload
 } from 'naive-ui'
-import type { DataTableColumns, FormInst, FormRules, SelectOption, TreeOption, UploadFileInfo } from 'naive-ui'
+import type { DataTableColumns, FormInst, FormRules, SelectOption, UploadFileInfo } from 'naive-ui'
 import { useRoute, useRouter } from 'vue-router'
 import { categoryApi, docApi, kbApi, tagApi } from '@/api/kb'
 import type { CategoryNode, DocInfo, KbInfo, TagInfo } from '@/api/kb'
+import AppIcon from '@/components/AppIcon.vue'
+import ClampText from '@/components/ClampText.vue'
 import { useUserStore } from '@/stores/user'
 import { message } from '@/utils/feedback'
 
@@ -35,10 +34,23 @@ const tags = ref<TagInfo[]>([])
 const docs = ref<DocInfo[]>([])
 const total = ref(0)
 const pageNum = ref(1)
-const pageSize = ref(10)
+const pageSize = ref(20)
 const keyword = ref('')
-const selectedCategoryId = ref<number | null>(null)
+const selectedCategoryId = ref<number | null>(0)
 const loading = ref(false)
+
+/* 表格高度跟随内容区实际高度，保证卡片纵向撑满、分页贴底 */
+const tableWrap = ref<HTMLElement | null>(null)
+const tableHeight = ref(480)
+let tableObserver: ResizeObserver | null = null
+
+function syncTableHeight() {
+  const el = tableWrap.value
+  if (!el) {
+    return
+  }
+  tableHeight.value = Math.max(240, el.clientHeight - 56)
+}
 
 const canManage = computed(() => {
   if (!kb.value) {
@@ -46,18 +58,6 @@ const canManage = computed(() => {
   }
   return userStore.isAdmin || kb.value.ownerId === userStore.user?.id
 })
-
-/** 分类树 → naive-ui TreeOption */
-function toTreeOptions(nodes: CategoryNode[]): TreeOption[] {
-  return nodes.map((node) => ({
-    key: String(node.id),
-    label: node.name,
-    children: node.children.length > 0 ? toTreeOptions(node.children) : undefined
-  }))
-}
-
-const treeData = computed(() => toTreeOptions(categories.value))
-const selectedKeys = computed(() => (selectedCategoryId.value ? [String(selectedCategoryId.value)] : []))
 
 /** 分类树 → 下拉选项（带层级前缀） */
 function flatten(nodes: CategoryNode[], depth = 0, out: { label: string; value: number }[] = []) {
@@ -68,7 +68,10 @@ function flatten(nodes: CategoryNode[], depth = 0, out: { label: string; value: 
   return out
 }
 
-const categoryOptions = computed<SelectOption[]>(() => [
+const categoryOptions = computed<SelectOption[]>(() => flatten(categories.value))
+
+/** 仅“分类管理 → 上级分类”需要顶级选项 */
+const parentCategoryOptions = computed<SelectOption[]>(() => [
   { label: '（顶级分类）', value: 0 },
   ...flatten(categories.value)
 ])
@@ -101,6 +104,7 @@ const columns = computed<DataTableColumns<DocInfo>>(() => [
   {
     title: '标题',
     key: 'title',
+    width: 200,
     render: (row) =>
       h(
         NButton,
@@ -111,23 +115,24 @@ const columns = computed<DataTableColumns<DocInfo>>(() => [
   {
     title: '分类',
     key: 'categoryId',
-    width: 140,
+    width: 120,
     render: (row) => (row.categoryId ? categoryNameMap.value.get(row.categoryId) ?? '—' : '—')
   },
+  { title: '类型', key: 'fileType', width: 80 },
   {
     title: '标签',
     key: 'tags',
-    width: 160,
+    width: 150,
     render: (row) =>
       row.tags.length === 0
         ? '—'
         : h(NSpace, { size: 4 }, () => row.tags.map((tag) => h(NTag, { size: 'small', bordered: false }, { default: () => tag })))
   },
-  { title: '大小', key: 'fileSize', width: 100, render: (row) => formatSize(row.fileSize) },
+  { title: '大小', key: 'fileSize', width: 90, render: (row) => formatSize(row.fileSize) },
   {
     title: '状态',
     key: 'status',
-    width: 100,
+    width: 90,
     render: (row) => {
       const info = statusMap[row.status] ?? { text: '未知', type: 'default' as const }
       return h(NTag, { size: 'small', type: info.type, bordered: false }, { default: () => info.text })
@@ -137,21 +142,21 @@ const columns = computed<DataTableColumns<DocInfo>>(() => [
   {
     title: '操作',
     key: 'actions',
-    width: 150,
+    width: 100,
     render: (row) =>
       canManage.value
         ? h(NSpace, { size: 4 }, () => [
-            h(NButton, { size: 'tiny', quaternary: true, onClick: () => openDocEdit(row) }, { default: () => '编辑' }),
+            h(NButton, { size: 'tiny', text: true, onClick: () => openDocEdit(row) }, { default: () => '编辑' }),
             h(
               NPopconfirm,
               { onPositiveClick: () => void removeDoc(row) },
               {
-                trigger: () => h(NButton, { size: 'tiny', type: 'error', quaternary: true }, { default: () => '删除' }),
+                trigger: () => h(NButton, { size: 'tiny', type: 'error', text: true }, { default: () => '删除' }),
                 default: () => '确定删除该文档？原文件也会删除'
               }
             )
           ])
-        : h(NButton, { size: 'tiny', quaternary: true, onClick: () => router.push(`/doc/${row.id}`) }, { default: () => '查看' })
+        : h(NButton, { size: 'tiny', text: true, onClick: () => router.push(`/doc/${row.id}`) }, { default: () => '查看' })
   }
 ])
 
@@ -160,7 +165,7 @@ const pagination = computed(() => ({
   pageSize: pageSize.value,
   itemCount: total.value,
   showSizePicker: true,
-  pageSizes: [10, 20, 50],
+  pageSizes: [10, 20, 50, 100],
   onChange: (page: number) => {
     pageNum.value = page
     void loadDocs()
@@ -206,6 +211,19 @@ function stopPolling() {
   }
 }
 
+function rowProps(row: DocInfo) {
+  return {
+    style: 'cursor: pointer',
+    onClick: (event: MouseEvent) => {
+      const target = event.target as HTMLElement
+      if (target.closest('button') || target.closest('a')) {
+        return
+      }
+      void router.push('/doc/' + row.id)
+    }
+  }
+}
+
 async function loadDocs() {
   loading.value = true
   try {
@@ -213,7 +231,7 @@ async function loadDocs() {
       pageNum: pageNum.value,
       pageSize: pageSize.value,
       kbId,
-      categoryId: selectedCategoryId.value ?? undefined,
+      categoryId: selectedCategoryId.value && selectedCategoryId.value > 0 ? selectedCategoryId.value : undefined,
       keyword: keyword.value.trim() || undefined
     })
     docs.value = result.list
@@ -224,16 +242,58 @@ async function loadDocs() {
   }
 }
 
-function selectCategory(keys: string[]) {
-  selectedCategoryId.value = keys.length > 0 ? Number(keys[0]) : null
+const categoryFilterOptions = computed<SelectOption[]>(() => [
+  { label: '全部分类', value: 0 },
+  ...flatten(categories.value)
+])
+
+function onCategoryChange(value: number | null) {
+  selectedCategoryId.value = value && value > 0 ? value : value === 0 ? 0 : null
   pageNum.value = 1
   void loadDocs()
 }
 
-function resetCategory() {
-  selectedCategoryId.value = null
-  pageNum.value = 1
-  void loadDocs()
+function selectedCategoryNode(): CategoryNode | null {
+  return selectedCategoryId.value ? findNode(categories.value, selectedCategoryId.value) : null
+}
+
+function renameSelectedCategory() {
+  const node = selectedCategoryNode()
+  if (node) {
+    openCategoryEdit(node)
+  }
+}
+
+const showCategoryDelete = ref(false)
+const pendingCategoryDelete = ref<CategoryNode | null>(null)
+
+const categoryMenu = computed(() => [
+  { label: '新建分类', key: 'create' },
+  { label: '重命名当前分类', key: 'rename', disabled: !selectedCategoryId.value },
+  { label: '删除当前分类', key: 'delete', disabled: !selectedCategoryId.value }
+])
+
+function onCategoryMenu(key: string) {
+  if (key === 'create') {
+    openCategoryCreate(0)
+  } else if (key === 'rename') {
+    renameSelectedCategory()
+  } else if (key === 'delete') {
+    const node = selectedCategoryNode()
+    if (node) {
+      pendingCategoryDelete.value = node
+      showCategoryDelete.value = true
+    }
+  }
+}
+
+async function confirmCategoryDelete() {
+  const node = pendingCategoryDelete.value
+  pendingCategoryDelete.value = null
+  showCategoryDelete.value = false
+  if (node) {
+    await removeCategory(node)
+  }
 }
 
 /* ---------- 分类新建 / 编辑 / 删除 ---------- */
@@ -294,27 +354,6 @@ async function removeCategory(node: CategoryNode) {
   await loadDocs()
 }
 
-function renderSuffix({ option }: { option: TreeOption }) {
-  if (!canManage.value) {
-    return null
-  }
-  const node = findNode(categories.value, Number(option.key))
-  if (!node) {
-    return null
-  }
-  return h(NSpace, { size: 2 }, () => [
-    h(NButton, { size: 'tiny', text: true, onClick: () => openCategoryEdit(node) }, { default: () => '改' }),
-    h(
-      NPopconfirm,
-      { onPositiveClick: () => void removeCategory(node) },
-      {
-        trigger: () => h(NButton, { size: 'tiny', text: true, type: 'error' }, { default: () => '删' }),
-        default: () => '删除该分类？子分类会一起删除'
-      }
-    )
-  ])
-}
-
 function findNode(nodes: CategoryNode[], id: number): CategoryNode | null {
   for (const node of nodes) {
     if (node.id === id) {
@@ -331,11 +370,12 @@ function findNode(nodes: CategoryNode[], id: number): CategoryNode | null {
 /* ---------- 上传文档 ---------- */
 const showUpload = ref(false)
 const uploadFile = ref<File | null>(null)
-const uploadForm = reactive({ categoryId: null as number | null, tags: '' })
+const uploadForm = reactive({ title: '', categoryId: null as number | null, tags: '' })
 const uploadSubmitting = ref(false)
 
 function openUpload() {
   uploadFile.value = null
+  uploadForm.title = ''
   uploadForm.categoryId = selectedCategoryId.value
   uploadForm.tags = ''
   showUpload.value = true
@@ -344,6 +384,9 @@ function openUpload() {
 function handleFileChange(data: { fileList: UploadFileInfo[] }) {
   const file = data.fileList[0]?.file ?? null
   uploadFile.value = file
+  if (!uploadForm.title && file) {
+    uploadForm.title = file.name.replace(/\.[^.]+$/, '')
+  }
 }
 
 async function submitUpload() {
@@ -353,7 +396,13 @@ async function submitUpload() {
   }
   uploadSubmitting.value = true
   try {
-    await docApi.upload(uploadFile.value, kbId, uploadForm.categoryId, uploadForm.tags.trim() || undefined)
+    await docApi.upload(
+      uploadFile.value,
+      kbId,
+      uploadForm.categoryId,
+      uploadForm.tags.trim() || undefined,
+      uploadForm.title.trim() || undefined
+    )
     message.success('上传成功，解析与向量化将在阶段 4 接入')
     showUpload.value = false
     await loadDocs()
@@ -434,6 +483,14 @@ async function removeDoc(row: DocInfo) {
 }
 
 /* ---------- 知识库删除 ---------- */
+function goBack() {
+  if (window.history.state && window.history.state.back) {
+    router.back()
+  } else {
+    void router.push('/')
+  }
+}
+
 async function removeKb() {
   if (!kb.value) {
     return
@@ -447,76 +504,106 @@ onMounted(async () => {
   await loadKb()
   await Promise.all([loadCategories(), loadTags()])
   await loadDocs()
+  if (tableWrap.value && typeof ResizeObserver !== 'undefined') {
+    tableObserver = new ResizeObserver(syncTableHeight)
+    tableObserver.observe(tableWrap.value)
+    syncTableHeight()
+  }
 })
 
-onUnmounted(stopPolling)
+onUnmounted(() => {
+  stopPolling()
+  tableObserver?.disconnect()
+})
 </script>
 
 <template>
-  <div class="shell page">
-    <div class="hero">
-      <div class="hero-main">
-        <button class="back" type="button" @click="router.push('/')">← 知识库</button>
-        <div class="hero-title">
-          <h1>{{ kb?.name ?? '加载中…' }}</h1>
+  <div class="page">
+    <header class="kb-head">
+      <div class="kb-head-left">
+        <div class="kb-title-row">
+          <button type="button" class="back-btn" aria-label="返回上一页" @click="goBack">
+            <AppIcon name="arrow-left" :size="15" />
+            <span class="back-text">返回</span>
+          </button>
+          <h1 class="kb-title">{{ kb?.name ?? '加载中…' }}</h1>
           <span v-if="kb" class="visibility" :class="kb.isPublic === 1 ? 'is-public' : 'is-private'">
             {{ kb.isPublic === 1 ? '公开' : '私有' }}
           </span>
+          <span class="kb-count">{{ total }} 篇文档</span>
         </div>
-        <p class="hero-desc">{{ kb?.description || '暂无描述' }}</p>
-      </div>
-      <div v-if="canManage" class="hero-actions">
-        <n-button size="small" @click="openCategoryCreate(0)">新建分类</n-button>
-        <n-button size="small" type="primary" @click="openUpload">上传文档</n-button>
-        <n-popconfirm @positive-click="removeKb">
-          <template #trigger>
-            <n-button size="small" type="error" quaternary>删除</n-button>
-          </template>
-          会级联删除所有分类与文档，确定？
-        </n-popconfirm>
-      </div>
-    </div>
 
-    <div class="body">
-      <n-card class="side" :bordered="false" size="small">
-        <div class="side-head">
-          <n-text strong>分类</n-text>
-          <n-button text size="tiny" @click="resetCategory">全部</n-button>
+        <div v-if="kb?.description" class="kb-desc">
+          <ClampText :text="kb.description" :lines="1" />
         </div>
-        <n-tree
-          v-if="treeData.length > 0"
-          block-line
-          default-expand-all
-          :data="treeData"
-          :selected-keys="selectedKeys"
-          :render-suffix="renderSuffix"
-          @update:selected-keys="selectCategory"
-        />
-        <n-empty v-else size="small" description="还没有分类" />
-      </n-card>
+        <p v-else class="kb-desc is-empty">暂无描述</p>
+      </div>
 
-      <n-card class="main" :bordered="false">
-        <div class="toolbar">
+      <div class="kb-head-right">
+        <div class="kb-toolbar">
           <n-input
             v-model:value="keyword"
             placeholder="搜索标题 / 内容"
             clearable
-            style="width: 260px"
+            style="width: 160px"
             @keyup.enter="pageNum = 1; loadDocs()"
           />
           <n-button @click="pageNum = 1; loadDocs()">搜索</n-button>
+          <n-select
+            v-model:value="selectedCategoryId"
+            :options="categoryFilterOptions"
+            placeholder="全部分类"
+            clearable
+            style="width: 120px"
+            @update:value="onCategoryChange"
+          />
+          <n-dropdown v-if="canManage" trigger="click" :options="categoryMenu" @select="onCategoryMenu">
+            <n-button size="small" quaternary>分类管理</n-button>
+          </n-dropdown>
         </div>
 
-        <n-data-table
-          :columns="columns"
-          :data="docs"
-          :loading="loading"
-          :pagination="pagination"
-          :row-key="(row: DocInfo) => row.id"
-          remote
-        />
-      </n-card>
+        <div class="kb-actions">
+          <template v-if="canManage">
+            <n-popconfirm @positive-click="removeKb">
+              <template #trigger>
+                <n-button size="small" type="error" quaternary>删除</n-button>
+              </template>
+              会级联删除所有分类与文档，确定？
+            </n-popconfirm>
+            <n-button size="small" type="primary" @click="openUpload">上传文档</n-button>
+          </template>
+        </div>
+      </div>
+    </header>
+
+    <div class="body">
+      <section class="doc-card">
+        <div ref="tableWrap" class="doc-table">
+          <n-data-table
+            :max-height="tableHeight"
+            :scroll-x="1000"
+            :columns="columns"
+            :data="docs"
+            :loading="loading"
+            :pagination="pagination"
+            :row-key="(row: DocInfo) => row.id"
+            :row-props="rowProps"
+            remote
+          />
+        </div>
+      </section>
     </div>
+
+    <!-- 删除分类确认 -->
+    <n-modal v-model:show="showCategoryDelete" preset="card" title="删除分类" style="width: 380px">
+      <p class="confirm-text">确定删除分类「{{ pendingCategoryDelete?.name ?? '' }}」？其下文档会变为未分类。</p>
+      <template #footer>
+        <n-space justify="end">
+          <n-button @click="showCategoryDelete = false">取消</n-button>
+          <n-button type="error" @click="confirmCategoryDelete">删除</n-button>
+        </n-space>
+      </template>
+    </n-modal>
 
     <!-- 分类弹窗 -->
     <n-modal
@@ -530,7 +617,7 @@ onUnmounted(stopPolling)
           <n-input v-model:value="categoryForm.name" placeholder="例如：安装指南" />
         </n-form-item>
         <n-form-item label="上级">
-          <n-select v-model:value="categoryForm.parentId" :options="categoryOptions" />
+          <n-select v-model:value="categoryForm.parentId" :options="parentCategoryOptions" />
         </n-form-item>
       </n-form>
       <template #footer>
@@ -553,6 +640,9 @@ onUnmounted(stopPolling)
           <n-button>选择文件（PDF / Word / Markdown，≤50MB）</n-button>
         </n-upload>
         <n-form label-placement="left" label-width="80">
+          <n-form-item label="标题">
+            <n-input v-model:value="uploadForm.title" maxlength="200" placeholder="留空则用文件名作为标题" />
+          </n-form-item>
           <n-form-item label="分类">
             <n-select v-model:value="uploadForm.categoryId" :options="categoryOptions" clearable placeholder="可不选" />
           </n-form-item>
@@ -603,47 +693,15 @@ onUnmounted(stopPolling)
 .page {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 12px;
 }
 
-.hero {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 16px;
-  flex-wrap: wrap;
-  padding: 20px 22px;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-xs);
-}
-
-.back {
-  border: none;
-  background: none;
-  padding: 0;
-  color: var(--muted);
-  font-size: 12.5px;
-  cursor: pointer;
-}
-
-.back:hover {
-  color: var(--ink);
-}
-
-.hero-title {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  margin: 8px 0 6px;
-}
-
-.hero-title h1 {
-  margin: 0;
-  font-size: 22px;
-  font-weight: 650;
-  letter-spacing: -0.02em;
+/* 描述最多两行，避免长描述把页面撑乱 */
+.page :deep(.subtitle) {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
 }
 
 .visibility {
@@ -662,63 +720,413 @@ onUnmounted(stopPolling)
   color: #b54708;
 }
 
-.hero-desc {
-  margin: 0;
-  max-width: 720px;
-  color: var(--muted);
-  font-size: 13px;
-}
-
-.hero-actions {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
 .body {
-  display: flex;
+  display: grid;
+  grid-template-columns: 260px minmax(0, 1fr);
   gap: 16px;
-  align-items: flex-start;
+  align-items: stretch;
 }
 
-.side {
-  width: 248px;
-  flex-shrink: 0;
-  border-radius: 14px;
-  background: var(--surface);
+.side-card,
+.doc-card {
+  display: flex;
+  min-height: 0;
+  flex-direction: column;
+  overflow: hidden;
   border: 1px solid var(--border);
+  border-radius: 16px;
+  background: var(--surface);
   box-shadow: var(--shadow-xs);
 }
 
 .side-head {
   display: flex;
+  flex: none;
   align-items: center;
   justify-content: space-between;
-  margin-bottom: 8px;
+  padding: 14px 16px 8px;
 }
 
-.main {
+.side-title {
+  font-size: 14px;
+  font-weight: 650;
+  color: var(--ink);
+}
+
+.side-count {
+  font-size: 12px;
+  color: var(--muted-2);
+}
+
+.side-body {
   flex: 1;
-  min-width: 0;
-  border-radius: 14px;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  box-shadow: var(--shadow-xs);
+  min-height: 0;
+  overflow-y: auto;
+  padding: 4px 8px 12px;
 }
 
-.toolbar {
+.side-foot {
+  flex: none;
+  padding: 8px 12px;
+  border-top: 1px solid var(--border);
+}
+
+.side-item {
+  display: block;
+  width: 100%;
+  padding: 8px 10px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 13.5px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.side-item:hover {
+  background: #f6f7f8;
+  color: var(--ink);
+}
+
+.side-item.active {
+  background: #f2f3f5;
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.doc-toolbar {
   display: flex;
+  flex: none;
+  align-items: center;
   gap: 8px;
-  margin-bottom: 12px;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--border);
+}
+
+.doc-count {
+  margin-left: auto;
+  color: var(--muted-2);
+  font-size: 12.5px;
+}
+
+.doc-table {
+  flex: 1;
+  min-height: 0;
+  padding: 4px 12px 8px;
 }
 
 @media (max-width: 900px) {
   .body {
-    flex-direction: column;
+    grid-template-columns: 1fr;
   }
+}
 
-  .side {
-    width: 100%;
+/* ---------- v2：纵向铺满布局 ---------- */
+.page {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  flex-direction: column;
+  gap: 12px;
+  padding-top: 4px;
+  overflow: hidden;
+}
+
+.kb-head {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.kb-crumb {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12.5px;
+  color: var(--muted-2);
+}
+
+.kb-crumb a {
+  color: var(--muted-2);
+  text-decoration: none;
+}
+
+.kb-crumb a:hover {
+  color: var(--ink);
+}
+
+.crumb-sep {
+  color: var(--muted-2);
+}
+
+.kb-title-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.back-chip {
+  height: 26px;
+  padding: 0 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--muted);
+  font-size: 12.5px;
+  cursor: pointer;
+}
+
+.back-chip:hover {
+  border-color: #d8dade;
+  color: var(--ink);
+}
+
+.kb-title {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 650;
+  color: var(--ink);
+}
+
+.kb-actions {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin-left: auto;
+}
+
+.kb-desc {
+  max-width: 100%;
+  margin: 0;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.kb-desc.is-empty {
+  color: var(--muted-2);
+}
+
+.body {
+  flex: 1;
+  min-height: 0;
+  align-items: stretch;
+}
+
+.side-card,
+.doc-card {
+  height: 100%;
+}
+
+.doc-table {
+  flex: 1;
+  min-height: 0;
+  padding: 0 12px 8px;
+  overflow: hidden;
+}
+
+@media (max-width: 900px) {
+  .page {
+    overflow: auto;
   }
+}
+
+/* 分类降级为下拉：单列铺满 */
+.body {
+  display: flex;
+  flex-direction: column;
+}
+
+.doc-card {
+  flex: 1;
+  min-height: 0;
+}
+
+.doc-toolbar {
+  flex-wrap: wrap;
+}
+
+/* 返回：有边框的明确按钮，点击区域更大 */
+.back-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 12px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--ink-2);
+  font-size: 13px;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.back-btn:hover {
+  border-color: #d8dade;
+  background: #f7f8f9;
+  color: var(--ink);
+}
+
+.back-arrow {
+  display: inline-block;
+  font-size: 14px;
+  line-height: 1;
+  transition: transform 0.15s ease;
+}
+
+.back-btn:hover .back-arrow {
+  transform: translateX(-2px);
+}
+
+.back-btn:active {
+  background: #eceef1;
+}
+
+/* 描述：默认一行，可展开 */
+.kb-desc-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.kb-desc-row .kb-desc {
+  display: -webkit-box;
+  -webkit-line-clamp: 1;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  flex: 1;
+  min-width: 0;
+}
+
+.kb-desc-row.expanded .kb-desc {
+  -webkit-line-clamp: 4;
+  max-height: 96px;
+  overflow-y: auto;
+}
+
+.desc-toggle {
+  flex: none;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: var(--accent);
+  font-size: 12.5px;
+  line-height: 20px;
+  cursor: pointer;
+}
+
+.desc-toggle:hover {
+  text-decoration: underline;
+}
+
+/* ---------- 最终覆盖（去重） ---------- */
+.kb-title-row {
+  flex-wrap: wrap;
+}
+
+.kb-head {
+  display: flex;
+  flex: none;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.kb-head-left {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.kb-head-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  transform: translateY(4px);
+}
+
+.kb-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: 0;
+  padding: 0;
+}
+
+.kb-actions {
+  margin-left: 0;
+}
+
+.kb-desc {
+  max-width: 420px;
+}
+
+.kb-count {
+  color: var(--muted-2);
+  font-size: 12.5px;
+}
+
+.doc-card {
+  flex: 1;
+  min-height: 0;
+}
+
+.doc-table {
+  padding: 18px 14px 8px;
+}
+
+/* 与 AI 问答一致：顶栏→白卡 = 22 + 58.8 + 22 */
+.page {
+  gap: 16px;
+  margin-top: -4px;
+  padding-top: 0;
+}
+
+/* 分页贴底居中 */
+.doc-table .n-data-table {
+  display: flex;
+  height: 100%;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.doc-table .n-data-table__pagination {
+  margin-top: auto;
+  flex: none;
+}
+
+.confirm-text {
+  margin: 0 0 4px;
+  color: var(--muted);
+  font-size: 13.5px;
+  line-height: 1.7;
+}
+
+/* 返回按钮与文档详情一致：图标 + 文字 */
+.back-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 30px;
+  padding: 0 10px 0 8px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--muted);
+  font-size: 12.5px;
+  cursor: pointer;
+  transition: color 0.15s ease, border-color 0.15s ease, background 0.15s ease;
+}
+
+.back-btn:hover {
+  border-color: var(--border-strong);
+  background: var(--surface-2);
+  color: var(--ink);
 }
 </style>

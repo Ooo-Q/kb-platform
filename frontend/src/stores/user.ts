@@ -9,6 +9,7 @@ export interface UserInfo {
   username: string
   nickname?: string
   roles: string[]
+  email?: string | null
 }
 
 function readUser(): UserInfo | null {

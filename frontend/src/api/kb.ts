@@ -65,7 +65,7 @@ export interface DocUpdatePayload {
 }
 
 export const kbApi = {
-  list: (query: { pageNum: number; pageSize: number; keyword?: string }) =>
+  list: (query: { pageNum: number; pageSize: number; keyword?: string; mine?: boolean }) =>
     http.get<PageResult<KbInfo>>('/kb', { ...query }),
   detail: (id: number) => http.get<KbInfo>(`/kb/${id}`),
   create: (data: KbSavePayload) => http.post<KbInfo>('/kb', data),
@@ -92,14 +92,22 @@ export const docApi = {
     pageSize: number
     kbId?: number
     categoryId?: number
+    status?: number
     keyword?: string
+    mine?: boolean
   }) => http.get<PageResult<DocInfo>>('/doc', { ...query }),
   detail: (id: number) => http.get<DocInfo>(`/doc/${id}`),
   update: (id: number, data: DocUpdatePayload) => http.put<DocInfo>(`/doc/${id}`, data),
   remove: (id: number) => http.delete<void>(`/doc/${id}`),
   search: (keyword: string) => http.get<DocInfo[]>('/doc/search', { keyword }),
   /** multipart 上传：file + kbId + categoryId + tags（逗号分隔） */
-  upload: async (file: File, kbId: number, categoryId?: number | null, tags?: string): Promise<DocInfo> => {
+  upload: async (
+    file: File,
+    kbId: number,
+    categoryId?: number | null,
+    tags?: string,
+    title?: string
+  ): Promise<DocInfo> => {
     const form = new FormData()
     form.append('file', file)
     form.append('kbId', String(kbId))
@@ -108,6 +116,9 @@ export const docApi = {
     }
     if (tags) {
       form.append('tags', tags)
+    }
+    if (title) {
+      form.append('title', title)
     }
     const response = await axiosInstance.post<ApiResult<DocInfo>>('/doc/upload', form)
     if (response.data.code !== 0) {

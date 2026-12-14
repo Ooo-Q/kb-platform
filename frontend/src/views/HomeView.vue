@@ -3,6 +3,7 @@ import { computed, onMounted, reactive, ref } from 'vue'
 import { NButton, NEmpty, NForm, NFormItem, NInput, NModal, NPagination, NSpace, NSpin, NSwitch } from 'naive-ui'
 import type { FormInst, FormRules } from 'naive-ui'
 import { useRouter } from 'vue-router'
+import PageHeader from '@/components/PageHeader.vue'
 import { kbApi } from '@/api/kb'
 import type { KbInfo } from '@/api/kb'
 import { message } from '@/utils/feedback'
@@ -65,14 +66,14 @@ async function submit() {
   }
   submitting.value = true
   try {
-    const created = await kbApi.create({
+    await kbApi.create({
       name: formData.name.trim(),
       description: formData.description.trim() || undefined,
       isPublic: formData.isPublic
     })
     message.success('创建成功')
     showForm.value = false
-    await router.push(`/kb/${created.id}`)
+    await load()
   } finally {
     submitting.value = false
   }
@@ -86,13 +87,9 @@ onMounted(load)
 </script>
 
 <template>
-  <div class="shell page">
-    <div class="page-head">
-      <div>
-        <h1>知识库</h1>
-        <p class="sub">共 {{ total }} 个知识库，本页公开 {{ publicCount }} 个</p>
-      </div>
-      <div class="actions">
+  <div class="page">
+    <PageHeader title="知识库" :subtitle="`共 ${total} 个知识库，本页公开 ${publicCount} 个`" align="center">
+      <template #actions>
         <n-input
           v-model:value="keyword"
           placeholder="搜索知识库"
@@ -102,8 +99,8 @@ onMounted(load)
         />
         <n-button @click="handleSearch">搜索</n-button>
         <n-button type="primary" @click="openCreate">新建知识库</n-button>
-      </div>
-    </div>
+      </template>
+    </PageHeader>
 
     <n-spin :show="loading">
       <div v-if="!loading && rows.length === 0" class="panel empty">
@@ -176,13 +173,14 @@ onMounted(load)
 .page {
   display: flex;
   flex-direction: column;
-  gap: 22px;
+  margin-top: -4px;
+  gap: 16px;
+  padding-top: 0;
 }
 
-.actions {
-  display: flex;
-  align-items: center;
-  gap: 10px;
+/* 仅知识库页：标题块与右侧按钮垂直居中，去掉页头自带下边距 */
+.page :deep(.page-header.page-header) {
+  margin-bottom: 0 !important;
 }
 
 .search {
@@ -227,8 +225,8 @@ onMounted(load)
   align-items: center;
   justify-content: center;
   border-radius: 10px;
-  background: var(--brand-soft);
-  color: var(--brand-press);
+  background: #f2f3f5;
+  color: #3f434b;
   font-size: 15px;
   font-weight: 600;
 }
@@ -292,5 +290,20 @@ onMounted(load)
   display: flex;
   justify-content: center;
   padding: 4px 0 8px;
+}
+
+/* 首页：卡片按内容高度，分页紧跟内容下方并居中 */
+.grid {
+  gap: 16px;
+}
+
+.pager {
+  display: flex;
+  justify-content: center;
+}
+
+.pager {
+  display: flex;
+  justify-content: center;
 }
 </style>

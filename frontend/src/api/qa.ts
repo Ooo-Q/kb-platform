@@ -19,5 +19,6 @@ export interface QaRecord {
 /** AI 问答历史 */
 export const qaApi = {
   records: (pageNum: number, pageSize: number) =>
-    http.get<PageResult<QaRecord>>('/qa/records', { pageNum, pageSize })
+    http.get<PageResult<QaRecord>>('/qa/records', { pageNum, pageSize }),
+  remove: (id: number) => http.delete<void>(`/qa/records/${id}`)
 }
