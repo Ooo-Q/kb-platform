@@ -53,7 +53,7 @@ public class AdminUserController {
         return Result.ok("新增成功", adminUserService.create(request));
     }
 
-    @Operation(summary = "编辑用户", description = "用户名不可改；密码留空表示不修改")
+    @Operation(summary = "编辑用户", description = "用户名可改（需唯一）；密码留空表示不修改")
     @PutMapping("/{id}")
     public Result<AdminUserVO> update(@PathVariable Long id, @Valid @RequestBody UserUpdateRequest request) {
         return Result.ok("保存成功", adminUserService.update(id, request));

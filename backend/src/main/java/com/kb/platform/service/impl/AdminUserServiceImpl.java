@@ -100,6 +100,16 @@ public class AdminUserServiceImpl implements AdminUserService {
         if (request.getStatus() != null && request.getStatus() == STATUS_DISABLED) {
             checkNotSelf(id, "不能禁用当前登录用户");
         }
+        String username = request.getUsername().trim();
+        if (!username.equals(user.getUsername())) {
+            Long exists = userMapper.selectCount(Wrappers.<KbUser>lambdaQuery()
+                    .eq(KbUser::getUsername, username)
+                    .ne(KbUser::getId, id));
+            if (exists != null && exists > 0) {
+                throw new BusinessException(ResultCode.PARAM_ERROR, "用户名已被占用");
+            }
+            user.setUsername(username);
+        }
         user.setNickname(request.getNickname().trim());
         user.setEmail(request.getEmail());
         if (request.getStatus() != null) {

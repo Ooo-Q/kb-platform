@@ -29,6 +29,7 @@ export interface UserCreatePayload {
 }
 
 export interface UserUpdatePayload {
+  username: string
   password?: string
   nickname: string
   email?: string
@@ -52,11 +53,30 @@ export const adminUserApi = {
   assignRoles: (id: number, roleIds: number[]) => http.put<void>(`/admin/users/${id}/roles`, { roleIds })
 }
 
+export interface RecentDoc {
+  id: number
+  title: string
+  kbName: string
+  status: number
+  createTime: string
+}
+
+export interface RecentUser {
+  id: number
+  username: string
+  nickname: string
+  createTime: string
+}
+
 export interface AdminStats {
   userCount: number
   kbCount: number
   docCount: number
   qaCount: number
+  processingDocs: number
+  failedDocs: number
+  recentDocs: RecentDoc[]
+  recentUsers: RecentUser[]
 }
 
 /** 数据概览（仅 ADMIN） */
@@ -64,10 +84,7 @@ export const adminStatsApi = {
   get: () => http.get<AdminStats>('/admin/stats')
 }
 
-/** 角色管理（仅 ADMIN） */
+/** 角色列表（固定 ADMIN / USER，仅用于分配角色） */
 export const adminRoleApi = {
-  list: () => http.get<AdminRole[]>('/admin/roles'),
-  create: (data: { roleCode: string; roleName: string }) => http.post<AdminRole>('/admin/roles', data),
-  update: (id: number, data: { roleCode: string; roleName: string }) => http.put<AdminRole>(`/admin/roles/${id}`, data),
-  remove: (id: number) => http.delete<void>(`/admin/roles/${id}`)
+  list: () => http.get<AdminRole[]>('/admin/roles')
 }

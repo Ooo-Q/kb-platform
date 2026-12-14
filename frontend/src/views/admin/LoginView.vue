@@ -48,51 +48,35 @@ async function handleLogin() {
 
 <template>
   <div class="auth">
-    <aside class="auth-aside">
+    <div class="auth-card">
       <div class="auth-brand">
         <span class="mark">K</span>
         <span>KB Platform · Admin</span>
       </div>
 
-      <div class="auth-copy">
-        <h1>管理后台</h1>
-        <p>维护用户与角色、管理知识库与文档，查看平台运行数据。</p>
-        <ul class="auth-points">
-          <li>用户与角色权限管理</li>
-          <li>知识库与文档集中管理</li>
-          <li>数据概览与运行状态</li>
-        </ul>
+      <h2>管理员登录</h2>
+      <p class="auth-sub">仅管理员可访问，普通用户请使用用户端登录</p>
+
+      <n-form ref="formRef" :model="formData" :rules="rules" size="large" @keyup.enter="handleLogin">
+        <n-form-item path="username" label="账号">
+          <n-input v-model:value="formData.username" placeholder="请输入管理员账号" />
+        </n-form-item>
+        <n-form-item path="password" label="密码">
+          <n-input
+            v-model:value="formData.password"
+            type="password"
+            show-password-on="click"
+            placeholder="请输入密码"
+          />
+        </n-form-item>
+        <n-button class="auth-submit" type="primary" size="large" :loading="loading" @click="handleLogin">
+          进入后台
+        </n-button>
+      </n-form>
+
+      <div class="auth-alt">
+        <RouterLink to="/login">返回用户端登录</RouterLink>
       </div>
-
-      <div class="auth-foot">© 2026 KB Platform</div>
-    </aside>
-
-    <main class="auth-main">
-      <div class="auth-form">
-        <h2>管理员登录</h2>
-        <p class="auth-sub">仅管理员可访问，普通用户请使用用户端登录</p>
-
-        <n-form ref="formRef" :model="formData" :rules="rules" size="large" @keyup.enter="handleLogin">
-          <n-form-item path="username" label="账号">
-            <n-input v-model:value="formData.username" placeholder="请输入管理员账号" />
-          </n-form-item>
-          <n-form-item path="password" label="密码">
-            <n-input
-              v-model:value="formData.password"
-              type="password"
-              show-password-on="click"
-              placeholder="请输入密码"
-            />
-          </n-form-item>
-          <n-button class="auth-submit" type="primary" size="large" :loading="loading" @click="handleLogin">
-            进入后台
-          </n-button>
-        </n-form>
-
-        <div class="auth-alt">
-          <RouterLink to="/login">返回用户端登录</RouterLink>
-        </div>
-      </div>
-    </main>
+    </div>
   </div>
 </template>

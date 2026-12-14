@@ -2,6 +2,8 @@ package com.kb.platform.service;
 
 import com.kb.platform.dto.LoginRequest;
 import com.kb.platform.dto.LoginResponse;
+import com.kb.platform.dto.PasswordChangeRequest;
+import com.kb.platform.dto.ProfileUpdateRequest;
 import com.kb.platform.dto.RegisterRequest;
 import com.kb.platform.dto.UserVO;
 
@@ -21,4 +23,10 @@ public interface AuthService {
 
     /** 登出：单 token 无黑名单，服务端不保存状态 */
     void logout();
+
+    /** 修改昵称 / 邮箱 */
+    UserVO updateProfile(ProfileUpdateRequest request);
+
+    /** 修改密码（校验原密码） */
+    void changePassword(PasswordChangeRequest request);
 }

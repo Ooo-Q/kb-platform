@@ -232,14 +232,24 @@ public class RagService {
         }
     }
 
-    /** 问答历史：普通用户看自己的，ADMIN 看全部 */
+    /** 问答历史：只返回当前登录用户自己的记录（管理员也不越权查看他人提问） */
+    /** 删除自己的一条问答记录 */
+    public void deleteRecord(Long id) {
+        KbQaRecord record = qaRecordMapper.selectById(id);
+        if (record == null) {
+            throw new BusinessException(ResultCode.NOT_FOUND, "记录不存在");
+        }
+        if (!record.getUserId().equals(access.currentUserId())) {
+            throw new BusinessException(ResultCode.FORBIDDEN, "无权删除该记录");
+        }
+        qaRecordMapper.deleteById(id);
+    }
+
     public PageResult<QaRecordVO> records(long pageNum, long pageSize) {
         Page<KbQaRecord> page = new Page<>(pageNum, pageSize);
-        var wrapper = Wrappers.<KbQaRecord>lambdaQuery();
-        if (!access.isAdmin()) {
-            wrapper.eq(KbQaRecord::getUserId, access.currentUserId());
-        }
-        wrapper.orderByDesc(KbQaRecord::getCreateTime);
+        var wrapper = Wrappers.<KbQaRecord>lambdaQuery()
+                .eq(KbQaRecord::getUserId, access.currentUserId())
+                .orderByDesc(KbQaRecord::getCreateTime);
         Page<KbQaRecord> result = qaRecordMapper.selectPage(page, wrapper);
         List<QaRecordVO> list = new ArrayList<>(result.getRecords().size());
         for (KbQaRecord record : result.getRecords()) {

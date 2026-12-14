@@ -72,7 +72,7 @@ public class DocServiceImpl implements DocService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public DocVO upload(MultipartFile file, Long kbId, Long categoryId, String tags) {
+    public DocVO upload(MultipartFile file, Long kbId, Long categoryId, String tags, String requestTitle) {
         if (file == null || file.isEmpty()) {
             throw new BusinessException(ResultCode.PARAM_ERROR, "请选择要上传的文件");
         }
@@ -91,11 +91,15 @@ public class DocServiceImpl implements DocService {
             throw new BusinessException(ResultCode.PARAM_ERROR, "只支持 PDF / Word / Markdown 文件");
         }
 
-        String title = originalName.contains(".")
+        String fallbackTitle = originalName.contains(".")
                 ? originalName.substring(0, originalName.lastIndexOf('.'))
                 : originalName;
-        if (!StringUtils.hasText(title)) {
-            title = originalName;
+        if (!StringUtils.hasText(fallbackTitle)) {
+            fallbackTitle = originalName;
+        }
+        String title = StringUtils.hasText(requestTitle) ? requestTitle.trim() : fallbackTitle;
+        if (title.length() > 200) {
+            throw new BusinessException(ResultCode.PARAM_ERROR, "标题最长 200 个字符");
         }
 
         String objectName = String.format("kb/%d/%s/%s.%s", kbId,
@@ -128,7 +132,7 @@ public class DocServiceImpl implements DocService {
     }
 
     @Override
-    public PageResult<DocVO> page(long pageNum, long pageSize, Long kbId, Long categoryId, String keyword) {
+    public PageResult<DocVO> page(long pageNum, long pageSize, Long kbId, Long categoryId, Integer status, String keyword, Boolean mine) {
         LambdaQueryWrapper<KbDocument> wrapper;
         if (kbId != null) {
             KbKnowledgeBase kb = access.requireKb(kbId);
@@ -140,6 +144,12 @@ public class DocServiceImpl implements DocService {
         }
         if (categoryId != null) {
             wrapper.eq(KbDocument::getCategoryId, categoryId);
+        }
+        if (status != null) {
+            wrapper.eq(KbDocument::getStatus, status);
+        }
+        if (Boolean.TRUE.equals(mine)) {
+            wrapper.eq(KbDocument::getCreateBy, access.currentUserId());
         }
         if (StringUtils.hasText(keyword)) {
             String kw = keyword.trim();

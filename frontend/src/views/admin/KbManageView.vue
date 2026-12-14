@@ -1,10 +1,13 @@
 <script setup lang="ts">
 import { computed, h, onMounted, reactive, ref } from 'vue'
 import { NButton, NCard, NDataTable, NForm, NFormItem, NInput, NModal, NPopconfirm, NSpace, NSwitch, NTag } from 'naive-ui'
+import ClampText from '@/components/ClampText.vue'
 import type { DataTableColumns, FormInst, FormRules } from 'naive-ui'
 import { useRouter } from 'vue-router'
 import { kbApi } from '@/api/kb'
 import type { KbInfo, KbSavePayload } from '@/api/kb'
+import PageHeader from '@/components/PageHeader.vue'
+import { useTableMaxHeight } from '@/composables/useTableMaxHeight'
 import { message } from '@/utils/feedback'
 
 const router = useRouter()
@@ -12,7 +15,8 @@ const loading = ref(false)
 const rows = ref<KbInfo[]>([])
 const total = ref(0)
 const pageNum = ref(1)
-const pageSize = ref(10)
+const pageSize = ref(20)
+const tableMaxHeight = useTableMaxHeight()
 const keyword = ref('')
 
 const showForm = ref(false)
@@ -30,7 +34,7 @@ const pagination = computed(() => ({
   pageSize: pageSize.value,
   itemCount: total.value,
   showSizePicker: true,
-  pageSizes: [10, 20, 50],
+  pageSizes: [10, 20, 50, 100],
   onChange: (page: number) => {
     pageNum.value = page
     void load()
@@ -43,27 +47,31 @@ const pagination = computed(() => ({
 }))
 
 const columns = computed<DataTableColumns<KbInfo>>(() => [
-  { title: 'ID', key: 'id', width: 70 },
-  { title: '名称', key: 'name', width: 180 },
-  { title: '描述', key: 'description', render: (row) => row.description || '—' },
-  { title: '创建者', key: 'ownerName', width: 120, render: (row) => row.ownerName || '—' },
+  { title: 'ID', key: 'id', width: 55 },
+  { title: '名称', key: 'name', width: 130 },
+  {
+    title: '描述',
+    key: 'description',
+    width: 230,
+    render: (row) => h(ClampText, { text: row.description })
+  },
+  { title: '创建者', key: 'ownerName', width: 105, render: (row) => row.ownerName || '—' },
   {
     title: '可见性',
     key: 'isPublic',
-    width: 90,
+    width: 85,
     render: (row) =>
       h(NTag, { size: 'small', bordered: false, type: row.isPublic === 1 ? 'success' : 'warning' },
         { default: () => (row.isPublic === 1 ? '公开' : '私有') })
   },
-  { title: '文档数', key: 'docCount', width: 90 },
-  { title: '创建时间', key: 'createTime', width: 170 },
+  { title: '文档数', key: 'docCount', width: 70 },
+  { title: '创建时间', key: 'createTime', width: 160 },
   {
-    title: '操作',
+    title: () => h('span', { class: 'action-title' }, '操作'),
     key: 'actions',
-    width: 170,
+    width: 150,
     render: (row) =>
-      h(NSpace, { size: 4 }, () => [
-        h(NButton, { size: 'tiny', quaternary: true, onClick: () => router.push('/kb/' + row.id) }, { default: () => '查看' }),
+      h(NSpace, { size: 4, class: 'action-group' }, () => [
         h(NButton, { size: 'tiny', quaternary: true, onClick: () => openEdit(row) }, { default: () => '编辑' }),
         h(NPopconfirm, { onPositiveClick: () => void handleDelete(row) }, {
           trigger: () => h(NButton, { size: 'tiny', type: 'error', quaternary: true }, { default: () => '删除' }),
@@ -72,6 +80,19 @@ const columns = computed<DataTableColumns<KbInfo>>(() => [
       ])
   }
 ])
+
+function rowProps(row: KbInfo) {
+  return {
+    style: 'cursor: pointer',
+    onClick: (event: MouseEvent) => {
+      const target = event.target as HTMLElement
+      if (target.closest('button') || target.closest('a')) {
+        return
+      }
+      void router.push('/kb/' + row.id)
+    }
+  }
+}
 
 async function load() {
   loading.value = true
@@ -151,27 +172,29 @@ onMounted(load)
 </script>
 
 <template>
-  <n-card :bordered="false" class="page-card">
-    <div class="toolbar">
-      <n-space>
+  <div class="page list-page">
+    <PageHeader title="知识库管理">
+      <template #actions>
         <n-input
           v-model:value="keyword"
           placeholder="搜索知识库名称"
           clearable
-          style="width: 220px"
+          style="width: 200px"
           @keyup.enter="pageNum = 1; load()"
         />
         <n-button @click="pageNum = 1; load()">搜索</n-button>
-      </n-space>
-      <n-button type="primary" @click="openCreate">新建知识库</n-button>
-    </div>
+        <n-button type="primary" @click="openCreate">新建知识库</n-button>
+      </template>
+    </PageHeader>
+    <n-card :bordered="false" class="page-card list-card">
 
-    <n-data-table
+    <n-data-table :max-height="tableMaxHeight" :scroll-x="1000"
       :columns="columns"
       :data="rows"
       :loading="loading"
       :pagination="pagination"
       :row-key="(row: KbInfo) => row.id"
+      :row-props="rowProps"
       remote
     />
   </n-card>
@@ -182,7 +205,14 @@ onMounted(load)
         <n-input v-model:value="formData.name" placeholder="例如：产品手册库" />
       </n-form-item>
       <n-form-item label="描述">
-        <n-input v-model:value="formData.description" type="textarea" :autosize="{ minRows: 2, maxRows: 4 }" placeholder="可空" />
+        <n-input
+          v-model:value="formData.description"
+          type="textarea"
+          :autosize="{ minRows: 2, maxRows: 4 }"
+          maxlength="500"
+          show-count
+          placeholder="可空，最多 500 字（列表里只显示两行）"
+        />
       </n-form-item>
       <n-form-item label="公开">
         <n-switch v-model:value="formData.isPublic" :checked-value="1" :unchecked-value="0">
@@ -198,14 +228,10 @@ onMounted(load)
       </n-space>
     </template>
   </n-modal>
+  </div>
 </template>
 
 <style scoped>
-.page-card {
-  border-radius: 12px;
-  background: #fff;
-}
-
 .toolbar {
   display: flex;
   align-items: center;

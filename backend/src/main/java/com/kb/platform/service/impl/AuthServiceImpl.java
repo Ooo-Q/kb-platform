@@ -5,6 +5,8 @@ import com.kb.platform.common.ResultCode;
 import com.kb.platform.common.exception.BusinessException;
 import com.kb.platform.dto.LoginRequest;
 import com.kb.platform.dto.LoginResponse;
+import com.kb.platform.dto.PasswordChangeRequest;
+import com.kb.platform.dto.ProfileUpdateRequest;
 import com.kb.platform.dto.RegisterRequest;
 import com.kb.platform.dto.UserVO;
 import com.kb.platform.entity.KbRole;
@@ -107,6 +109,47 @@ public class AuthServiceImpl implements AuthService {
         log.debug("用户登出（客户端清除 token）: {}", SecurityUtils.getLoginUser().getUsername());
     }
 
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public UserVO updateProfile(ProfileUpdateRequest request) {
+        KbUser user = currentUserEntity();
+        String username = request.getUsername().trim();
+        if (!username.equals(user.getUsername())) {
+            Long exists = userMapper.selectCount(Wrappers.<KbUser>lambdaQuery()
+                    .eq(KbUser::getUsername, username)
+                    .ne(KbUser::getId, user.getId()));
+            if (exists != null && exists > 0) {
+                throw new BusinessException(ResultCode.PARAM_ERROR, "用户名已被占用");
+            }
+            user.setUsername(username);
+        }
+        user.setNickname(request.getNickname().trim());
+        user.setEmail(request.getEmail());
+        userMapper.updateById(user);
+        log.info("修改个人资料: id={}", user.getId());
+        return toUserVO(user, loadRoleCodes(user.getId()));
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public void changePassword(PasswordChangeRequest request) {
+        KbUser user = currentUserEntity();
+        if (!passwordEncoder.matches(request.getOldPassword(), user.getPassword())) {
+            throw new BusinessException(ResultCode.PARAM_ERROR, "原密码不正确");
+        }
+        user.setPassword(passwordEncoder.encode(request.getNewPassword()));
+        userMapper.updateById(user);
+        log.info("修改密码: id={}", user.getId());
+    }
+
+    private KbUser currentUserEntity() {
+        KbUser user = userMapper.selectById(SecurityUtils.getLoginUser().getId());
+        if (user == null) {
+            throw new BusinessException(ResultCode.UNAUTHORIZED, "用户不存在或已被删除");
+        }
+        return user;
+    }
+
     private List<String> loadRoleCodes(Long userId) {
         return roleMapper.selectByUserId(userId).stream()
                 .map(KbRole::getRoleCode)
@@ -114,6 +157,8 @@ public class AuthServiceImpl implements AuthService {
     }
 
     private UserVO toUserVO(KbUser user, List<String> roles) {
-        return new UserVO(user.getId(), user.getUsername(), user.getNickname(), roles);
+        UserVO vo = new UserVO(user.getId(), user.getUsername(), user.getNickname(), roles);
+        vo.setEmail(user.getEmail());
+        return vo;
     }
 }

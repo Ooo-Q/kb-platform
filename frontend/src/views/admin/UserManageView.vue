@@ -17,13 +17,16 @@ import {
 import type { DataTableColumns, FormInst, FormRules, SelectOption } from 'naive-ui'
 import { adminRoleApi, adminUserApi } from '@/api/admin'
 import type { AdminRole, AdminUser, UserCreatePayload, UserUpdatePayload } from '@/api/admin'
+import PageHeader from '@/components/PageHeader.vue'
+import { useTableMaxHeight } from '@/composables/useTableMaxHeight'
 import { message } from '@/utils/feedback'
 
 const loading = ref(false)
 const rows = ref<AdminUser[]>([])
 const total = ref(0)
 const pageNum = ref(1)
-const pageSize = ref(10)
+const pageSize = ref(20)
+const tableMaxHeight = useTableMaxHeight()
 const keyword = ref('')
 
 const roles = ref<AdminRole[]>([])
@@ -59,13 +62,15 @@ const formRules = computed<FormRules>(() => {
           }
         ]
   return {
-    username:
-      editingId.value === null
-        ? [
-            { required: true, message: '请输入用户名', trigger: 'blur' as const },
-            { min: 3, max: 20, message: '用户名长度 3-20 位', trigger: 'blur' as const }
-          ]
-        : [],
+    username: [
+      { required: true, message: '请输入用户名', trigger: 'blur' as const },
+      { min: 3, max: 20, message: '用户名长度 3-20 位', trigger: 'blur' as const },
+      {
+        pattern: /^[A-Za-z0-9_]+$/,
+        message: '只能包含字母、数字、下划线',
+        trigger: 'blur' as const
+      }
+    ],
     password: passwordRules,
     nickname: [{ required: true, message: '请输入昵称', trigger: 'blur' as const }]
   }
@@ -80,7 +85,7 @@ const pagination = computed(() => ({
   pageSize: pageSize.value,
   itemCount: total.value,
   showSizePicker: true,
-  pageSizes: [10, 20, 50],
+  pageSizes: [10, 20, 50, 100],
   onChange: (page: number) => {
     pageNum.value = page
     void load()
@@ -134,11 +139,11 @@ const columns = computed<DataTableColumns<AdminUser>>(() => [
   },
   { title: '创建时间', key: 'createTime', width: 170 },
   {
-    title: '操作',
+    title: () => h('span', { class: 'action-title' }, '操作'),
     key: 'actions',
     width: 230,
     render: (row) =>
-      h(NSpace, { size: 4 }, () => [
+      h(NSpace, { size: 4, class: 'action-group' }, () => [
         h(NButton, { size: 'tiny', quaternary: true, onClick: () => openEdit(row) }, { default: () => '编辑' }),
         h(NButton, { size: 'tiny', quaternary: true, onClick: () => openRoles(row) }, { default: () => '分配角色' }),
         h(
@@ -233,6 +238,7 @@ async function submit() {
       message.success('新增成功')
     } else {
       const payload: UserUpdatePayload = {
+        username: formData.username.trim(),
         password: formData.password || undefined,
         nickname: formData.nickname.trim(),
         email: formData.email.trim() || undefined,
@@ -305,22 +311,23 @@ onMounted(async () => {
 </script>
 
 <template>
-  <n-card :bordered="false" class="page-card">
-    <div class="toolbar">
-      <n-space>
+  <div class="page list-page">
+    <PageHeader title="用户管理">
+      <template #actions>
         <n-input
           v-model:value="keyword"
           placeholder="搜索用户名 / 昵称"
           clearable
-          style="width: 220px"
+          style="width: 200px"
           @keyup.enter="handleSearch"
         />
         <n-button @click="handleSearch">搜索</n-button>
-      </n-space>
-      <n-button type="primary" @click="openCreate">新增用户</n-button>
-    </div>
+        <n-button type="primary" @click="openCreate">新增用户</n-button>
+      </template>
+    </PageHeader>
+    <n-card :bordered="false" class="page-card list-card">
 
-    <n-data-table
+    <n-data-table :max-height="tableMaxHeight" :scroll-x="880"
       :columns="columns"
       :data="rows"
       :loading="loading"
@@ -338,7 +345,7 @@ onMounted(async () => {
   >
     <n-form ref="formRef" :model="formData" :rules="formRules" label-placement="left" label-width="80">
       <n-form-item label="用户名" path="username">
-        <n-input v-model:value="formData.username" :disabled="editingId !== null" placeholder="3-20 位" />
+        <n-input v-model:value="formData.username" maxlength="20" placeholder="3-20 位字母、数字或下划线" />
       </n-form-item>
       <n-form-item label="密码" path="password">
         <n-input
@@ -387,14 +394,10 @@ onMounted(async () => {
       </n-space>
     </template>
   </n-modal>
+  </div>
 </template>
 
 <style scoped>
-.page-card {
-  border-radius: 12px;
-  background: #fff;
-}
-
 .toolbar {
   display: flex;
   align-items: center;

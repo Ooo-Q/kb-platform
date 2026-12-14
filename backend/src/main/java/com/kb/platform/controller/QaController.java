@@ -15,7 +15,9 @@ import jakarta.validation.constraints.Min;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.MediaType;
 import org.springframework.validation.annotation.Validated;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -50,12 +52,19 @@ public class QaController {
         return Result.ok(ragService.searchChunks(request));
     }
 
-    @Operation(summary = "问答历史", description = "普通用户看自己的，ADMIN 看全部")
+    @Operation(summary = "问答历史", description = "只返回当前登录用户自己的问答记录，管理员也不可查看他人记录")
     @GetMapping("/records")
     public Result<PageResult<QaRecordVO>> records(
             @RequestParam(defaultValue = "1") @Min(value = 1, message = "pageNum 最小为 1") long pageNum,
             @RequestParam(defaultValue = "10") @Min(value = 1, message = "pageSize 最小为 1")
             @Max(value = 100, message = "pageSize 最大为 100") long pageSize) {
         return Result.ok(ragService.records(pageNum, pageSize));
+    }
+
+    @Operation(summary = "删除问答记录", description = "只能删除自己的记录")
+    @DeleteMapping("/records/{id}")
+    public Result<Void> deleteRecord(@PathVariable Long id) {
+        ragService.deleteRecord(id);
+        return Result.ok("删除成功", null);
     }
 }

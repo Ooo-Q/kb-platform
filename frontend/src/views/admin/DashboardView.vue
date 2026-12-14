@@ -1,18 +1,27 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue'
-import { NCard, NGi, NGrid, NText } from 'naive-ui'
+import { NCard, NGi, NGrid, NTag } from 'naive-ui'
+import { useRouter } from 'vue-router'
+import PageHeader from '@/components/PageHeader.vue'
 import { adminStatsApi } from '@/api/admin'
 import type { AdminStats } from '@/api/admin'
 
+const router = useRouter()
 const stats = ref<AdminStats | null>(null)
 const loading = ref(false)
 
 const cards = [
-  { key: 'userCount', label: '用户总数', hint: '含管理员与普通用户', tone: 'indigo' },
-  { key: 'kbCount', label: '知识库', hint: '公开与私有合计', tone: 'violet' },
-  { key: 'docCount', label: '文档总数', hint: '已上传的全部文档', tone: 'cyan' },
-  { key: 'qaCount', label: '问答次数', hint: '累计 RAG 提问', tone: 'amber' }
+  { key: 'userCount', label: '用户总数', hint: '管理员 + 普通用户', tone: 'indigo', to: '/admin/users' },
+  { key: 'kbCount', label: '知识库', hint: '公开与私有合计', tone: 'violet', to: '/admin/kbs' },
+  { key: 'docCount', label: '文档总数', hint: '已上传的全部文档', tone: 'cyan', to: '/admin/docs' },
+  { key: 'qaCount', label: '问答次数', hint: '累计 RAG 提问', tone: 'amber', to: '' }
 ] as const
+
+const statusMap: Record<number, { text: string; type: 'warning' | 'success' | 'error' }> = {
+  0: { text: '处理中', type: 'warning' },
+  1: { text: '已完成', type: 'success' },
+  2: { text: '失败', type: 'error' }
+}
 
 async function load() {
   loading.value = true
@@ -27,63 +36,82 @@ function valueOf(key: (typeof cards)[number]['key']) {
   return stats.value ? stats.value[key] : 0
 }
 
+function go(to: string) {
+  if (to) {
+    void router.push(to)
+  }
+}
+
 onMounted(load)
 </script>
 
 <template>
   <div class="dashboard">
-    <div class="page-head">
-      <div>
-        <h1>数据概览</h1>
-        <p class="sub">平台运行数据，实时统计</p>
-      </div>
-    </div>
+    <PageHeader title="数据概览" />
 
     <n-grid :cols="4" :x-gap="16" :y-gap="16" item-responsive responsive="screen">
       <n-gi v-for="card in cards" :key="card.key" span="4 s:2 m:1">
-        <div class="stat-card" :class="card.tone">
-          <div class="stat-label">{{ card.label }}</div>
-          <div class="stat-value" :class="{ loading }">{{ valueOf(card.key) }}</div>
-          <div class="stat-hint">{{ card.hint }}</div>
-        </div>
+        <button class="stat-card" :class="card.tone" type="button" @click="go(card.to)">
+          <span class="stat-label">{{ card.label }}</span>
+          <span class="stat-value">{{ valueOf(card.key) }}</span>
+          <span class="stat-hint">{{ card.hint }}</span>
+        </button>
       </n-gi>
     </n-grid>
 
     <n-grid :cols="3" :x-gap="16" :y-gap="16" item-responsive responsive="screen">
-      <n-gi span="3 m:2">
-        <n-card :bordered="false" class="panel-card" title="系统说明">
-          <n-text depth="2">
-            文档上传后由 RabbitMQ 异步处理：Tika 解析 → 按 500 字切片（重叠 50 字）→ BGE-M3 向量化 → 写入 Milvus。
-            AI 问答使用 top-5 向量检索 + DeepSeek 流式回答，并附引用出处；智能助手通过 Function Calling 直接查询系统数据。
-          </n-text>
-          <div class="flow">
-            <span class="flow-node">上传</span>
-            <span class="flow-arrow">→</span>
-            <span class="flow-node">解析</span>
-            <span class="flow-arrow">→</span>
-            <span class="flow-node">切片</span>
-            <span class="flow-arrow">→</span>
-            <span class="flow-node">向量化</span>
-            <span class="flow-arrow">→</span>
-            <span class="flow-node">Milvus</span>
-            <span class="flow-arrow">→</span>
-            <span class="flow-node">RAG 问答</span>
-          </div>
+      <n-gi span="3 m:1">
+        <n-card :bordered="false" class="panel-card" title="需要关注">
+          <button class="alert-row" type="button" @click="router.push('/admin/docs?status=0')">
+            <span class="dot warn" />
+            <span class="alert-label">处理中</span>
+            <span class="alert-count">{{ stats?.processingDocs ?? 0 }}</span>
+            <span class="alert-action">去查看</span>
+          </button>
+          <button class="alert-row" type="button" @click="router.push('/admin/docs?status=2')">
+            <span class="dot error" />
+            <span class="alert-label">处理失败</span>
+            <span class="alert-count">{{ stats?.failedDocs ?? 0 }}</span>
+            <span class="alert-action">去排查</span>
+          </button>
+          <p class="alert-tip">
+            {{ (stats?.processingDocs ?? 0) + (stats?.failedDocs ?? 0) === 0 ? '当前没有异常文档' : '失败文档可删除后重新上传' }}
+          </p>
         </n-card>
       </n-gi>
-      <n-gi span="3 m:1">
-        <n-card :bordered="false" class="panel-card" title="健康检查">
-          <ul class="checks">
-            <li><span class="dot ok" />MySQL · 业务数据</li>
-            <li><span class="dot ok" />RabbitMQ · 异步队列</li>
-            <li><span class="dot ok" />Milvus · 向量检索</li>
-            <li><span class="dot ok" />Redis · 接口限流</li>
-            <li><span class="dot ok" />对象存储 · 原文件</li>
-          </ul>
-          <n-text depth="3" class="check-tip">仅展示配置项，实际连通性见后端日志</n-text>
+
+      <n-gi span="3 m:2">
+        <n-card :bordered="false" class="panel-card" title="最近上传">
+          <div v-if="!stats?.recentDocs?.length" class="empty-tip">暂无文档</div>
+          <button
+            v-for="doc in stats?.recentDocs ?? []"
+            :key="doc.id"
+            type="button"
+            class="recent-row"
+            @click="router.push('/doc/' + doc.id)"
+          >
+            <span class="recent-title">{{ doc.title }}</span>
+            <span class="recent-kb">{{ doc.kbName }}</span>
+            <n-tag size="tiny" :bordered="false" :type="statusMap[doc.status]?.type">
+              {{ statusMap[doc.status]?.text ?? '未知' }}
+            </n-tag>
+            <span class="recent-time">{{ doc.createTime }}</span>
+          </button>
         </n-card>
       </n-gi>
     </n-grid>
+
+    <n-card :bordered="false" class="panel-card" title="最近注册">
+      <div v-if="!stats?.recentUsers?.length" class="empty-tip">暂无用户</div>
+      <div v-else class="user-list">
+        <div v-for="user in stats.recentUsers" :key="user.id" class="user-row">
+          <span class="avatar">{{ (user.nickname || user.username).slice(0, 1).toUpperCase() }}</span>
+          <span class="user-name">{{ user.nickname || user.username }}</span>
+          <span class="user-account">@{{ user.username }}</span>
+          <span class="user-time">{{ user.createTime }}</span>
+        </div>
+      </div>
+    </n-card>
   </div>
 </template>
 
@@ -91,41 +119,33 @@ onMounted(load)
 .dashboard {
   display: flex;
   flex-direction: column;
-  gap: 18px;
+  gap: 12px;
 }
+
+.dashboard :deep(.page-header) {
+  margin-bottom: 0;
+}
+
 
 .stat-card {
-  position: relative;
+  display: flex;
+  width: 100%;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
   padding: 18px 20px 16px;
-  border-radius: var(--radius-lg);
+  border-radius: 14px;
   border: 1px solid var(--border);
   background: var(--surface);
-  box-shadow: var(--shadow-xs);
-  overflow: hidden;
+  cursor: pointer;
+  text-align: left;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease, transform 0.15s ease;
 }
 
-.stat-card::before {
-  content: '';
-  position: absolute;
-  inset: 0 auto 0 0;
-  width: 3px;
-  background: var(--tone, var(--brand));
-}
-
-.stat-card.indigo {
-  --tone: #4f46e5;
-}
-
-.stat-card.violet {
-  --tone: #7c3aed;
-}
-
-.stat-card.cyan {
-  --tone: #0891b2;
-}
-
-.stat-card.amber {
-  --tone: #d97706;
+.stat-card:hover {
+  border-color: var(--border-strong);
+  box-shadow: var(--shadow-sm);
+  transform: translateY(-1px);
 }
 
 .stat-label {
@@ -134,14 +154,10 @@ onMounted(load)
 }
 
 .stat-value {
-  margin: 6px 0 4px;
   font-size: 30px;
   font-weight: 650;
   letter-spacing: -0.02em;
-}
-
-.stat-value.loading {
-  color: var(--muted-2);
+  color: var(--ink);
 }
 
 .stat-hint {
@@ -149,67 +165,175 @@ onMounted(load)
   font-size: 12px;
 }
 
+.stat-card.indigo {
+  box-shadow: inset 3px 0 0 #4f46e5;
+}
+
+.stat-card.violet {
+  box-shadow: inset 3px 0 0 #7c3aed;
+}
+
+.stat-card.cyan {
+  box-shadow: inset 3px 0 0 #0891b2;
+}
+
+.stat-card.amber {
+  box-shadow: inset 3px 0 0 #d97706;
+}
+
 .panel-card {
-  border-radius: var(--radius-lg);
+  height: 100%;
+  border-radius: 14px;
   border: 1px solid var(--border);
   background: var(--surface);
   box-shadow: var(--shadow-xs);
-  height: 100%;
 }
 
-.flow {
+.alert-row {
   display: flex;
-  flex-wrap: wrap;
+  width: 100%;
   align-items: center;
-  gap: 8px;
-  margin-top: 16px;
-}
-
-.flow-node {
-  padding: 4px 10px;
-  border-radius: 8px;
-  background: var(--surface-2);
-  border: 1px solid var(--border);
-  font-size: 12px;
-  color: var(--ink-2);
-}
-
-.flow-arrow {
-  color: var(--muted-2);
-  font-size: 12px;
-}
-
-.checks {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  display: flex;
-  flex-direction: column;
   gap: 10px;
+  padding: 10px 12px;
+  margin-bottom: 8px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+  cursor: pointer;
+  text-align: left;
+}
+
+.alert-row:hover {
+  border-color: var(--border-strong);
+  background: #fafbfc;
+}
+
+.dot {
+  height: 7px;
+  width: 7px;
+  border-radius: 50%;
+}
+
+.dot.warn {
+  background: #f59e0b;
+  box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.15);
+}
+
+.dot.error {
+  background: #ef4444;
+  box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.14);
+}
+
+.alert-label {
+  flex: 1;
   font-size: 13px;
   color: var(--ink-2);
 }
 
-.checks li {
+.alert-count {
+  font-size: 16px;
+  font-weight: 650;
+  color: var(--ink);
+}
+
+.alert-action {
+  font-size: 12px;
+  color: #0f766e;
+}
+
+.alert-tip {
+  margin: 10px 0 0;
+  color: var(--muted-2);
+  font-size: 11.5px;
+}
+
+.recent-row {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 10px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  cursor: pointer;
+  text-align: left;
+}
+
+.recent-row:hover {
+  background: #fafbfc;
+}
+
+.recent-title {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 13px;
+  color: var(--ink);
+}
+
+.recent-kb {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.recent-time {
+  font-size: 12px;
+  color: var(--muted-2);
+}
+
+.user-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.user-row {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 10px;
+  padding: 8px 10px;
+  border-radius: 8px;
 }
 
-.dot {
-  height: 6px;
-  width: 6px;
+.user-row:hover {
+  background: #fafbfc;
+}
+
+.avatar {
+  display: inline-flex;
+  height: 26px;
+  width: 26px;
+  align-items: center;
+  justify-content: center;
   border-radius: 50%;
-}
-
-.dot.ok {
-  background: #22c55e;
-  box-shadow: 0 0 0 3px rgba(34, 197, 94, 0.14);
-}
-
-.check-tip {
-  display: block;
-  margin-top: 14px;
+  background: #f2f3f5;
+  color: #3f434b;
   font-size: 12px;
+  font-weight: 600;
+}
+
+.user-name {
+  font-size: 13px;
+  color: var(--ink);
+}
+
+.user-account {
+  flex: 1;
+  font-size: 12px;
+  color: var(--muted-2);
+}
+
+.user-time {
+  font-size: 12px;
+  color: var(--muted-2);
+}
+
+.empty-tip {
+  padding: 12px 0;
+  color: var(--muted-2);
+  font-size: 12.5px;
 }
 </style>

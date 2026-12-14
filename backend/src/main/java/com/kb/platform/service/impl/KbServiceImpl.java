@@ -55,10 +55,12 @@ public class KbServiceImpl implements KbService {
     private final MilvusVectorService milvusVectorService;
 
     @Override
-    public PageResult<KbVO> list(long pageNum, long pageSize, String keyword) {
+    public PageResult<KbVO> list(long pageNum, long pageSize, String keyword, Boolean mine) {
         Page<KbKnowledgeBase> page = new Page<>(pageNum, pageSize);
         LambdaQueryWrapper<KbKnowledgeBase> wrapper = Wrappers.lambdaQuery();
-        if (!access.isAdmin()) {
+        if (Boolean.TRUE.equals(mine)) {
+            wrapper.eq(KbKnowledgeBase::getOwnerId, access.currentUserId());
+        } else if (!access.isAdmin()) {
             Long userId = access.currentUserId();
             wrapper.and(w -> w.eq(KbKnowledgeBase::getIsPublic, 1).or().eq(KbKnowledgeBase::getOwnerId, userId));
         }

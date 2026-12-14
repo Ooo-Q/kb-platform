@@ -9,7 +9,7 @@ import com.kb.platform.dto.PageResult;
  */
 public interface KbService {
 
-    PageResult<KbVO> list(long pageNum, long pageSize, String keyword);
+    PageResult<KbVO> list(long pageNum, long pageSize, String keyword, Boolean mine);
 
     KbVO detail(Long id);
 

@@ -43,8 +43,9 @@ public class DocController {
     public Result<DocVO> upload(@RequestPart("file") MultipartFile file,
                                 @RequestParam("kbId") Long kbId,
                                 @RequestParam(required = false) Long categoryId,
-                                @RequestParam(required = false) String tags) {
-        return Result.ok("上传成功", docService.upload(file, kbId, categoryId, tags));
+                                @RequestParam(required = false) String tags,
+            @RequestParam(required = false) String title) {
+        return Result.ok("上传成功", docService.upload(file, kbId, categoryId, tags, title));
     }
 
     @Operation(summary = "文档分页列表", description = "可按 kbId / categoryId / keyword 过滤")
@@ -55,8 +56,10 @@ public class DocController {
             @Max(value = 100, message = "pageSize 最大为 100") long pageSize,
             @RequestParam(required = false) Long kbId,
             @RequestParam(required = false) Long categoryId,
-            @RequestParam(required = false) String keyword) {
-        return Result.ok(docService.page(pageNum, pageSize, kbId, categoryId, keyword));
+            @RequestParam(required = false) Integer status,
+            @RequestParam(required = false) String keyword,
+            @RequestParam(required = false) Boolean mine) {
+        return Result.ok(docService.page(pageNum, pageSize, kbId, categoryId, status, keyword, mine));
     }
 
     @Operation(summary = "关键词搜索", description = "标题 + 内容（MySQL LIKE，不做语义搜索）")

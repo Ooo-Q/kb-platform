@@ -40,8 +40,9 @@ public class KbController {
             @RequestParam(defaultValue = "1") @Min(value = 1, message = "pageNum 最小为 1") long pageNum,
             @RequestParam(defaultValue = "10") @Min(value = 1, message = "pageSize 最小为 1")
             @Max(value = 100, message = "pageSize 最大为 100") long pageSize,
-            @RequestParam(required = false) String keyword) {
-        return Result.ok(kbService.list(pageNum, pageSize, keyword));
+            @RequestParam(required = false) String keyword,
+            @RequestParam(required = false) Boolean mine) {
+        return Result.ok(kbService.list(pageNum, pageSize, keyword, mine));
     }
 
     @Operation(summary = "知识库详情")
