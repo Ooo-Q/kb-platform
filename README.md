@@ -4,8 +4,8 @@
 
 ## 功能
 - 认证授权（Spring Security + JWT + RBAC，单 token）
-- 管理后台：用户 / 角色 / 知识库 / 文档管理
-- 用户端：文档浏览、关键词搜索、AI 问答、上传
+- 管理后台：用户 / 知识库 / 文档管理
+- 用户端：知识库浏览、关键词搜索、AI 问答、上传、用户中心（资料/密码/我的内容）
 - AI：RAG 问答、Agent 工具调用
 - MCP：把知识库检索/问答暴露给 Cursor、Claude Desktop（`mcp-server/`）
 
@@ -105,36 +105,36 @@ npm run dev
 |---|---|---|---|
 | POST | `/api/auth/register` | 注册，默认分配 USER 角色 | 否 |
 | POST | `/api/auth/login` | 登录，返回 `{ token, user }` | 否 |
+| GET | `/api/auth/me` | 当前用户信息（含邮箱、角色） | 是 |
+| PUT | `/api/auth/me` | 修改用户名 / 昵称 / 邮箱（用户名 3-20 位字母数字下划线、唯一） | 是 |
+| PUT | `/api/auth/password` | 修改密码（校验原密码） | 是 |
 | POST | `/api/auth/logout` | 登出（服务端无状态，前端清 token） | 是 |
-| GET | `/api/auth/me` | 当前用户信息 | 是 |
 
 - 初始化账号：`admin / admin123`（Flyway 写入，ADMIN 角色；正式环境请改密码）
 - 权限规则：`/api/admin/**` 仅 ADMIN；其余接口登录即可
 - 无 token 访问受保护接口 → 401；普通用户访问 /api/admin/** → 403；账号被禁用 → 403
 
-### 用户管理 / 角色管理（阶段 2，仅 ADMIN）
+### 用户管理（阶段 2，仅 ADMIN）
 | 方法 | 路径 | 说明 |
 |---|---|---|
 | GET | `/api/admin/users` | 分页列表（`pageNum` / `pageSize` / `keyword`） |
 | POST | `/api/admin/users` | 新增用户（不传角色默认 USER） |
-| PUT | `/api/admin/users/{id}` | 编辑用户（用户名不可改，密码留空表示不改） |
+| PUT | `/api/admin/users/{id}` | 编辑用户（用户名可改、需唯一；密码留空表示不改） |
 | DELETE | `/api/admin/users/{id}` | 删除用户（逻辑删除 + 清空角色绑定） |
 | PUT | `/api/admin/users/{id}/status` | 禁用 / 启用 |
 | PUT | `/api/admin/users/{id}/roles` | 分配角色（全量替换） |
-| GET | `/api/admin/roles` | 角色列表 |
-| POST | `/api/admin/roles` | 新增角色（编码自动转大写） |
-| PUT | `/api/admin/roles/{id}` | 编辑角色 |
-| DELETE | `/api/admin/roles/{id}` | 删除角色（内置角色、仍有用户使用的角色不可删） |
+| GET | `/api/admin/roles` | 角色列表（固定 ADMIN / USER，用于分配角色） |
 
-> 保护规则：不能删除/禁用当前登录用户，不能修改自己的角色；`ADMIN`/`USER` 是内置角色，可改名、不可改编码、不可删除。
+> 保护规则：不能删除/禁用当前登录用户，不能修改自己的角色。
+>
+> 角色模型：系统**固定 ADMIN / USER 两种角色**（Flyway 初始化），不提供角色增删改；只保留 `GET /api/admin/roles` 供"用户管理 → 分配角色"把用户提升为管理员。
 
 ### 管理后台页面（阶段 2）
 | 路由 | 页面 |
 |---|---|
 | `/admin/login` | 管理员登录（默认 admin / admin123） |
-| `/admin/dashboard` | 数据概览（用户总数；文档/问答数待阶段 3/5 接入） |
+| `/admin/dashboard` | 数据概览（用户数 / 知识库数 / 文档数 / 问答数） |
 | `/admin/users` | 用户管理（搜索、分页、新增、编辑、删除、分配角色、禁用/启用） |
-| `/admin/roles` | 角色管理（新增、编辑、删除） |
 
 ### 知识库 / 分类 / 标签 / 文档（阶段 3）
 | 方法 | 路径 | 说明 |
@@ -151,8 +151,8 @@ npm run dev
 | GET | `/api/tag` | 标签列表 |
 | POST | `/api/tag` | 新增标签（名称唯一） |
 | DELETE | `/api/tag/{id}` | 删除标签（同时删文档-标签关联） |
-| POST | `/api/doc/upload` | multipart 上传：file + kbId + categoryId? + tags?（逗号分隔） |
-| GET | `/api/doc` | 文档分页列表（kbId / categoryId / keyword） |
+| POST | `/api/doc/upload` | multipart 上传：file + kbId + categoryId? + tags?（逗号分隔）+ title?（留空取文件名） |
+| GET | `/api/doc` | 文档分页列表（kbId / categoryId / status / keyword / mine） |
 | GET | `/api/doc/{id}` | 文档详情（含纯文本预览与预签名下载地址） |
 | PUT | `/api/doc/{id}` | 编辑标题 / 分类 / 标签 |
 | DELETE | `/api/doc/{id}` | 删除文档（含对象存储文件与标签关联） |
@@ -178,9 +178,8 @@ npm run dev
 | `/admin/login` | 管理员登录 |
 | `/admin/dashboard` | 数据概览（用户数 / 知识库数 / 文档数 / 问答数，实时统计） |
 | `/admin/users` | 用户管理（增删改、禁用、分配角色） |
-| `/admin/roles` | 角色管理 |
 | `/admin/kbs` | 知识库管理（全部知识库的增删改） |
-| `/admin/docs` | 文档管理（按知识库/关键词筛选，查看状态与删除） |
+| `/admin/docs` | 文档管理（按知识库/状态/关键词筛选，整行点击进详情，支持编辑/删除） |
 
 > 接口：`GET /api/admin/stats` 返回四个计数（仅 ADMIN）。
 
@@ -188,7 +187,9 @@ npm run dev
 | 方法 | 路径 | 说明 |
 |---|---|---|
 | POST | `/api/qa/ask` | 提问，**SSE 流式**返回；body：`{question, kbId?}` |
-| GET | `/api/qa/records` | 问答历史（普通用户看自己，ADMIN 看全部） |
+| POST | `/api/qa/search` | 纯向量检索（MCP / 外部集成用，不做 LLM） |
+| GET | `/api/qa/records` | 问答历史（**仅本人**，管理员也不可查看他人记录） |
+| DELETE | `/api/qa/records/{id}` | 删除自己的一条问答记录 |
 
 **RAG 流水线**
 ```
@@ -206,6 +207,8 @@ npm run dev
 | 方法 | 路径 | 说明 |
 |---|---|---|
 | POST | `/api/agent/chat` | Agent 对话，**SSE 流式**；body：`{message}` |
+| GET | `/api/agent/records` | 智能助手历史（仅本人，分页） |
+| DELETE | `/api/agent/records/{id}` | 删除自己的一条智能助手记录 |
 
 **三个工具（Function Calling）**
 | 工具 | 参数 | 作用 |
@@ -238,9 +241,10 @@ npm run dev
 | `/login` | 用户登录（用户端页面都要求登录） |
 | `/register` | 用户注册（注册后是普通用户） |
 | `/` | 知识库列表（搜索、分页、新建知识库） |
-| `/kb/:id` | 知识库详情（分类树筛选 + 文档表格 + 上传/编辑/删除） |
+| `/kb/:id` | 知识库详情（分类下拉筛选 + 文档表格 + 上传/编辑/删除，整行点击进文档） |
 | `/doc/:id` | 文档详情（元数据、标签、状态、下载原文件、内容预览） |
 | `/qa` | AI 问答（可选择知识库，流式回答 + 引用出处 + 历史记录） |
+| `/profile` | 用户中心（改昵称/邮箱、改密码、我的知识库、我上传的文档） |
 | `/agent` | 智能助手（Function Calling，会显示调用了哪个工具） |
 
 ## 统一约定

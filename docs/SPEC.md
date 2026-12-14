@@ -14,7 +14,7 @@
 
 ### 2. 管理后台（阶段2，仅 ADMIN）
 - 用户管理：分页列表、新增、编辑、删除、禁用/启用、分配角色
-- 角色管理：列表、新增、编辑、删除
+- 角色：固定 ADMIN / USER 两种（Flyway 初始化），不提供角色增删改，仅提供列表用于分配
 - 知识库管理：列表、新增、编辑、删除
 - 文档管理：列表、查看处理状态、删除
 
@@ -128,6 +128,7 @@
 | file_type | VARCHAR(20) | pdf/docx/md |
 | status | TINYINT | 0处理中 1已完成 2失败 |
 | chunk_count | INT | 切片数 |
+| content | LONGTEXT | Tika 解析后的纯文本（预览与工具使用） |
 | create_by | BIGINT | 上传人 |
 | create_time | DATETIME | |
 | update_time | DATETIME | |
@@ -154,13 +155,25 @@
 | refs | TEXT | 引用出处 JSON |
 | create_time | DATETIME | |
 
+### kb_agent_record 智能助手记录（V5）
+| 字段 | 类型 | 说明 |
+|---|---|---|
+| id | BIGINT | 主键 |
+| user_id | BIGINT | 提问用户 |
+| question | TEXT | 问题 |
+| answer | TEXT | 回答 |
+| tools | TEXT | 工具调用 JSON（name + result） |
+| create_time | DATETIME | |
+
 ## 三、API 清单（统一前缀 /api，响应 Result{code,message,data}）
 
 ### 认证
 - POST /api/auth/register  注册
 - POST /api/auth/login  登录→返回 token
 - POST /api/auth/logout  登出
-- GET  /api/auth/me  当前用户信息
+- GET  /api/auth/me  当前用户信息（含邮箱、角色）
+- PUT  /api/auth/me  修改用户名/昵称/邮箱（用户名唯一，3-20 位）
+- PUT  /api/auth/password  修改密码（校验原密码）
 
 ### 用户管理（ADMIN）
 - GET    /api/admin/users  分页列表（支持关键词）
@@ -170,11 +183,8 @@
 - PUT    /api/admin/users/{id}/status  禁用/启用
 - PUT    /api/admin/users/{id}/roles  分配角色
 
-### 角色管理（ADMIN）
-- GET    /api/admin/roles  列表
-- POST   /api/admin/roles  新增
-- PUT    /api/admin/roles/{id}  编辑
-- DELETE /api/admin/roles/{id}  删除
+### 角色（ADMIN）
+- GET    /api/admin/roles  列表（固定 ADMIN / USER，只读，用于分配角色）
 
 ### 知识库
 - GET    /api/kb  列表
@@ -195,8 +205,8 @@
 - DELETE /api/tag/{id}  删除
 
 ### 文档
-- POST   /api/doc/upload  上传（multipart，返回文档信息，异步处理）
-- GET    /api/doc?kbId=&categoryId=&keyword=  分页列表
+- POST   /api/doc/upload  上传（multipart：file、kbId、categoryId?、tags?、title?）
+- GET    /api/doc?kbId=&categoryId=&status=&keyword=&mine=  分页列表
 - GET    /api/doc/{id}  详情
 - PUT    /api/doc/{id}  编辑（标题/分类/标签）
 - DELETE /api/doc/{id}  删除（级联删切片+向量）
@@ -205,10 +215,13 @@
 ### AI 问答
 - POST /api/qa/ask  {question, kbId?}  → SSE 流式返回，末尾带引用出处
 - POST /api/qa/search  {query, kbId?, topK?}  → 纯向量检索，返回片段（MCP / 外部集成用，不做 LLM）
-- GET  /api/qa/records  问答历史
+- GET  /api/qa/records  问答历史（仅本人）
+- DELETE /api/qa/records/{id}  删除自己的问答记录
 
 ### Agent
 - POST /api/agent/chat  {message}  → SSE 流式，AI 可调工具
+- GET  /api/agent/records  对话历史（仅本人，分页）
+- DELETE /api/agent/records/{id}  删除自己的记录
 
 ## 四、RAG 技术细节（阶段4-5）
 
@@ -230,16 +243,17 @@
 - /admin/login  登录页
 - /admin/dashboard  仪表盘（文档数/用户数/问答数三个统计卡片）
 - /admin/users  用户管理（表格+增删改+分配角色）
-- /admin/roles  角色管理
-- /admin/kbs  知识库管理
-- /admin/docs  文档管理
+
+- /admin/kbs  知识库管理（整行点击进入详情）
+- /admin/docs  文档管理（整行点击进详情，支持编辑/删除）
 
 ### user 端（路由 /，登录用户）
 - /  首页（知识库列表）
-- /kb/:id  知识库详情（文档列表+分类树）
-- /doc/:id  文档详情
-- /upload  上传文档
-- /qa  AI 问答页（流式对话界面）
+- /kb/:id  知识库详情（文档列表 + 分类下拉筛选 + 上传/编辑分类）
+- /doc/:id  文档详情（内容预览）
+- /qa  AI 问答（流式对话、引用可点、历史记录可删）
+- /agent  智能助手（工具调用、历史记录可删）
+- /profile  用户中心（账号信息、修改密码、我的知识库/文档）
 
 ### 前端工程约定
 - axios 统一实例，baseURL=/api，拦截器加 token、统一错误提示
@@ -275,7 +289,7 @@
 - 统一响应 code：0=成功，400=参数错，401=未认证，403=无权限，500=服务错（HTTP 状态码同步对应）
 - 登录返回：{ token, user: { id, username, nickname, roles } }
 - 注册校验：用户名 3-20 位，密码至少 6 位
-- 上传参数：POST /api/doc/upload 除文件外，表单带 kbId（必填）、categoryId（可空）、tags（可空，逗号分隔）
+- 上传参数：POST /api/doc/upload 除文件外，表单带 kbId（必填）、categoryId（可空）、tags（可空，逗号分隔）、title（可空，留空取文件名）
 - 知识库权限：is_public=1 所有人可见；is_public=0 仅 owner 和 ADMIN 可见/可操作
 - 删除级联：删知识库→级联删其分类、文档（含切片+向量）、标签关联；删文档→级联删切片+Milvus 向量
 - Milvus collection：首次写入前自动创建（kb_chunks，维度1024，metric=COSINE）
