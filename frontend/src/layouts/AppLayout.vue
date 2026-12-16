@@ -4,6 +4,7 @@ import { NDropdown } from 'naive-ui'
 import type { DropdownOption } from 'naive-ui'
 import { useRoute, useRouter } from 'vue-router'
 import { authApi } from '@/api/auth'
+import BrandMark from '@/components/BrandMark.vue'
 import { useUserStore } from '@/stores/user'
 import { message } from '@/utils/feedback'
 
@@ -77,7 +78,7 @@ function switchMode() {
     <header class="topbar">
       <div class="container topbar-inner">
         <RouterLink to="/" class="brand">
-          <span class="mark">K</span>
+          <BrandMark :size="28" />
           <span class="brand-text">
             <span class="brand-name">知识库</span>
             <span class="brand-sub">{{ isAdminArea ? '管理后台' : 'KB Platform' }}</span>
@@ -160,19 +161,6 @@ function switchMode() {
   align-items: center;
   gap: 9px;
   flex: none;
-}
-
-.mark {
-  display: inline-flex;
-  height: 28px;
-  width: 28px;
-  align-items: center;
-  justify-content: center;
-  border-radius: 8px;
-  background: var(--ink);
-  color: #fff;
-  font-size: 13px;
-  font-weight: 700;
 }
 
 .brand-text {

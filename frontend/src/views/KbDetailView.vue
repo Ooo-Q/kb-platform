@@ -1078,7 +1078,7 @@ onUnmounted(() => {
 }
 
 .doc-table {
-  padding: 18px 14px 8px;
+  padding: 20px 22px;
 }
 
 /* 与 AI 问答一致：顶栏→白卡 = 22 + 58.8 + 22 */
@@ -1092,6 +1092,7 @@ onUnmounted(() => {
 .doc-table .n-data-table {
   display: flex;
   height: 100%;
+  padding-top: 6px;
   flex-direction: column;
   overflow: hidden;
 }
@@ -1099,6 +1100,7 @@ onUnmounted(() => {
 .doc-table .n-data-table__pagination {
   margin-top: auto;
   flex: none;
+  padding: 12px 16px;
 }
 
 .confirm-text {

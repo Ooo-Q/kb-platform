@@ -4,6 +4,7 @@ import { NButton, NForm, NFormItem, NInput } from 'naive-ui'
 import type { FormInst, FormRules } from 'naive-ui'
 import { useRouter } from 'vue-router'
 import { authApi } from '@/api/auth'
+import BrandMark from '@/components/BrandMark.vue'
 import { message } from '@/utils/feedback'
 
 const router = useRouter()
@@ -60,7 +61,7 @@ async function submit() {
   <div class="auth">
     <div class="auth-card">
       <div class="auth-brand">
-        <span class="mark">K</span>
+        <BrandMark :size="26" />
         <span>KB Platform</span>
       </div>
 
