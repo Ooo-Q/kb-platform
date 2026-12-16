@@ -1,11 +1,12 @@
 <script setup lang="ts">
-import { onMounted, reactive, ref } from 'vue'
-import { NButton, NForm, NFormItem, NInput, NScrollbar, NTag } from 'naive-ui'
+import { computed, onMounted, reactive, ref } from 'vue'
+import { NButton, NForm, NFormItem, NInput, NModal, NPopconfirm, NScrollbar, NSelect, NSpace, NSwitch, NTag } from 'naive-ui'
+import type { FormInst, FormRules, SelectOption } from 'naive-ui'
 import { useRouter } from 'vue-router'
 import PageHeader from '@/components/PageHeader.vue'
 import { authApi } from '@/api/auth'
-import { docApi, kbApi } from '@/api/kb'
-import type { DocInfo, KbInfo } from '@/api/kb'
+import { categoryApi, docApi, kbApi, tagApi } from '@/api/kb'
+import type { CategoryNode, DocInfo, KbInfo, TagInfo } from '@/api/kb'
 import { useUserStore } from '@/stores/user'
 import { message } from '@/utils/feedback'
 
@@ -20,6 +21,150 @@ const savingPwd = ref(false)
 const myKbs = ref<KbInfo[]>([])
 const myDocs = ref<DocInfo[]>([])
 
+/* ---------- 编辑 / 删除知识库 ---------- */
+const showKbForm = ref(false)
+const kbEditingId = ref<number | null>(null)
+const kbFormRef = ref<FormInst | null>(null)
+const kbSubmitting = ref(false)
+const kbForm = reactive({ name: '', description: '', isPublic: 1 })
+const kbRules: FormRules = {
+  name: [{ required: true, message: '请输入名称', trigger: 'blur' }]
+}
+
+function openKbEdit(kb: KbInfo) {
+  kbEditingId.value = kb.id
+  kbForm.name = kb.name
+  kbForm.description = kb.description ?? ''
+  kbForm.isPublic = kb.isPublic
+  showKbForm.value = true
+}
+
+async function submitKbEdit() {
+  if (!kbFormRef.value || kbEditingId.value === null) {
+    return
+  }
+  try {
+    await kbFormRef.value.validate()
+  } catch {
+    return
+  }
+  kbSubmitting.value = true
+  try {
+    await kbApi.update(kbEditingId.value, {
+      name: kbForm.name.trim(),
+      description: kbForm.description.trim() || undefined,
+      isPublic: kbForm.isPublic
+    })
+    message.success('保存成功')
+    showKbForm.value = false
+    await loadLists()
+  } finally {
+    kbSubmitting.value = false
+  }
+}
+
+async function removeKb(kb: KbInfo) {
+  try {
+    await kbApi.remove(kb.id)
+    message.success('知识库已删除')
+    await loadLists()
+  } catch {
+    // 拦截器已提示
+  }
+}
+
+/* ---------- 编辑 / 删除文档 ---------- */
+const showDocForm = ref(false)
+const docEditingId = ref<number | null>(null)
+const docFormRef = ref<FormInst | null>(null)
+const docSubmitting = ref(false)
+const docForm = reactive({ title: '', categoryId: null as number | null, tagNames: [] as string[] })
+const docRules: FormRules = {
+  title: [{ required: true, message: '请输入标题', trigger: 'blur' }]
+}
+const docCategories = ref<CategoryNode[]>([])
+const allTags = ref<TagInfo[]>([])
+
+function flattenCategories(nodes: CategoryNode[], depth = 0, out: { label: string; value: number }[] = []) {
+  for (const node of nodes) {
+    out.push({ label: `${'　'.repeat(depth)}${node.name}`, value: node.id })
+    flattenCategories(node.children, depth + 1, out)
+  }
+  return out
+}
+
+const docCategoryOptions = computed<SelectOption[]>(() => flattenCategories(docCategories.value))
+const tagOptions = computed<SelectOption[]>(() => allTags.value.map((tag) => ({ label: tag.name, value: tag.name })))
+
+async function openDocEdit(doc: DocInfo) {
+  try {
+    const [tree, tags] = await Promise.all([categoryApi.tree(doc.kbId), tagApi.list()])
+    docCategories.value = tree
+    allTags.value = tags
+  } catch {
+    return
+  }
+  docEditingId.value = doc.id
+  docForm.title = doc.title
+  docForm.categoryId = doc.categoryId ?? null
+  docForm.tagNames = [...doc.tags]
+  showDocForm.value = true
+}
+
+async function resolveTagIds(names: string[]): Promise<number[]> {
+  const ids: number[] = []
+  for (const raw of names) {
+    const name = raw.trim()
+    if (!name) {
+      continue
+    }
+    const existing = allTags.value.find((tag) => tag.name === name)
+    if (existing) {
+      ids.push(existing.id)
+    } else {
+      const created = await tagApi.create(name)
+      allTags.value.push(created)
+      ids.push(created.id)
+    }
+  }
+  return ids
+}
+
+async function submitDocEdit() {
+  if (!docFormRef.value || docEditingId.value === null) {
+    return
+  }
+  try {
+    await docFormRef.value.validate()
+  } catch {
+    return
+  }
+  docSubmitting.value = true
+  try {
+    const tagIds = await resolveTagIds(docForm.tagNames)
+    await docApi.update(docEditingId.value, {
+      title: docForm.title.trim(),
+      categoryId: docForm.categoryId,
+      tagIds
+    })
+    message.success('保存成功')
+    showDocForm.value = false
+    await loadLists()
+  } finally {
+    docSubmitting.value = false
+  }
+}
+
+async function removeDoc(doc: DocInfo) {
+  try {
+    await docApi.remove(doc.id)
+    message.success('文档已删除')
+    await loadLists()
+  } catch {
+    // 拦截器已提示
+  }
+}
+
 async function loadProfile() {
   const me = await authApi.me()
   userStore.setUser(me)
@@ -30,8 +175,8 @@ async function loadProfile() {
 
 async function loadLists() {
   const [kbs, docs] = await Promise.all([
-    kbApi.list({ pageNum: 1, pageSize: 4, mine: true }),
-    docApi.list({ pageNum: 1, pageSize: 4, mine: true })
+    kbApi.list({ pageNum: 1, pageSize: 100, mine: true }),
+    docApi.list({ pageNum: 1, pageSize: 100, mine: true })
   ])
   myKbs.value = kbs.list
   myDocs.value = docs.list
@@ -85,8 +230,6 @@ async function changePassword() {
     savingPwd.value = false
   }
 }
-
-const statusText: Record<number, string> = { 0: '处理中', 1: '已完成', 2: '失败' }
 
 onMounted(async () => {
   await Promise.all([loadProfile(), loadLists()])
@@ -157,17 +300,25 @@ onMounted(async () => {
           <div class="p-body">
             <n-scrollbar style="height: 100%">
               <div v-if="myKbs.length === 0" class="empty">还没有创建知识库</div>
-              <button
+              <div
                 v-for="kb in myKbs"
                 :key="kb.id"
-                type="button"
                 class="row-item"
-                @click="router.push('/kb/' + kb.id)"
               >
-                <span class="row-main">{{ kb.name }}</span>
-                <span class="row-meta">{{ kb.docCount }} 篇 · {{ kb.isPublic === 1 ? '公开' : '私有' }}</span>
-              </button>
-              <div class="row-more"><a @click="router.push('/')">查看全部知识库 →</a></div>
+                <button type="button" class="row-main-btn" @click="router.push('/kb/' + kb.id)">
+                  <span class="row-main">{{ kb.name }}</span>
+                  <span class="row-meta">{{ kb.docCount }} 篇 · {{ kb.isPublic === 1 ? '公开' : '私有' }}</span>
+                </button>
+                <div class="row-actions">
+                  <n-button size="tiny" quaternary @click="openKbEdit(kb)">编辑</n-button>
+                  <n-popconfirm @positive-click="removeKb(kb)">
+                    <template #trigger>
+                      <n-button size="tiny" type="error" quaternary>删除</n-button>
+                    </template>
+                    确定删除该知识库？其分类与文档会一起删除
+                  </n-popconfirm>
+                </div>
+              </div>
             </n-scrollbar>
           </div>
         </section>
@@ -177,22 +328,96 @@ onMounted(async () => {
           <div class="p-body">
             <n-scrollbar style="height: 100%">
               <div v-if="myDocs.length === 0" class="empty">还没有上传文档</div>
-              <button
+              <div
                 v-for="doc in myDocs"
                 :key="doc.id"
-                type="button"
                 class="row-item"
-                @click="router.push('/doc/' + doc.id)"
               >
-                <span class="row-main">{{ doc.title }}</span>
-                <span class="row-meta">{{ doc.kbName || '' }} · {{ statusText[doc.status] ?? '未知' }}</span>
-              </button>
-              <div class="row-more"><a @click="router.push('/')">去知识库上传 →</a></div>
+                <button type="button" class="row-main-btn" @click="router.push('/doc/' + doc.id)">
+                  <span class="row-main">{{ doc.title }}</span>
+                </button>
+                <button
+                  v-if="doc.kbName"
+                  type="button"
+                  class="row-kb-link"
+                  @click="router.push('/kb/' + doc.kbId)"
+                >
+                  {{ doc.kbName }} →
+                </button>
+                <div class="row-actions">
+                  <n-button size="tiny" quaternary @click="openDocEdit(doc)">编辑</n-button>
+                  <n-popconfirm @positive-click="removeDoc(doc)">
+                    <template #trigger>
+                      <n-button size="tiny" type="error" quaternary>删除</n-button>
+                    </template>
+                    确定删除该文档？原文件也会删除
+                  </n-popconfirm>
+                </div>
+              </div>
             </n-scrollbar>
           </div>
         </section>
       </div>
     </div>
+
+    <!-- 编辑知识库 -->
+    <n-modal v-model:show="showKbForm" preset="card" title="编辑知识库" style="width: 480px">
+      <n-form ref="kbFormRef" :model="kbForm" :rules="kbRules" label-placement="left" label-width="80">
+        <n-form-item label="名称" path="name">
+          <n-input v-model:value="kbForm.name" placeholder="例如：产品手册库" />
+        </n-form-item>
+        <n-form-item label="描述">
+          <n-input
+            v-model:value="kbForm.description"
+            type="textarea"
+            :autosize="{ minRows: 2, maxRows: 4 }"
+            maxlength="500"
+            show-count
+            placeholder="可空，最多 500 字"
+          />
+        </n-form-item>
+        <n-form-item label="公开">
+          <n-switch v-model:value="kbForm.isPublic" :checked-value="1" :unchecked-value="0">
+            <template #checked>公开</template>
+            <template #unchecked>私有</template>
+          </n-switch>
+        </n-form-item>
+      </n-form>
+      <template #footer>
+        <n-space justify="end">
+          <n-button @click="showKbForm = false">取消</n-button>
+          <n-button type="primary" :loading="kbSubmitting" @click="submitKbEdit">保存</n-button>
+        </n-space>
+      </template>
+    </n-modal>
+
+    <!-- 编辑文档 -->
+    <n-modal v-model:show="showDocForm" preset="card" title="编辑文档" style="width: 480px">
+      <n-form ref="docFormRef" :model="docForm" :rules="docRules" label-placement="left" label-width="80">
+        <n-form-item label="标题" path="title">
+          <n-input v-model:value="docForm.title" />
+        </n-form-item>
+        <n-form-item label="分类">
+          <n-select v-model:value="docForm.categoryId" :options="docCategoryOptions" clearable placeholder="可不选" />
+        </n-form-item>
+        <n-form-item label="标签">
+          <n-select
+            v-model:value="docForm.tagNames"
+            multiple
+            filterable
+            tag
+            :options="tagOptions"
+            placeholder="选择或输入标签后回车"
+          />
+        </n-form-item>
+      </n-form>
+      <template #footer>
+        <n-space justify="end">
+          <n-button @click="showDocForm = false">取消</n-button>
+          <n-button type="primary" :loading="docSubmitting" @click="submitDocEdit">保存</n-button>
+        </n-space>
+      </template>
+    </n-modal>
   </div>
 </template>
 
@@ -245,7 +470,7 @@ onMounted(async () => {
 
 .p-head {
   flex: none;
-  padding: 12px 20px 6px;
+  padding: 16px 20px 6px;
   font-size: 15px;
   font-weight: 650;
   color: var(--ink);
@@ -258,6 +483,11 @@ onMounted(async () => {
   padding: 0 6px 0 20px;
 }
 
+/* 列表卡片没有 footer，滚动区域底部也留出与上方一致的边距 */
+.p-body:last-child {
+  padding-bottom: 20px;
+}
+
 /* 给右侧滚动条留出空间，避免滑块压住文字 */
 .p-body :deep(.n-scrollbar-content) {
   padding-right: 14px;
@@ -265,7 +495,7 @@ onMounted(async () => {
 
 .p-foot {
   flex: none;
-  padding: 6px 20px 12px;
+  padding: 6px 20px 20px;
 }
 
 .p-body :deep(.n-form-item) {
@@ -291,18 +521,51 @@ onMounted(async () => {
   display: flex;
   width: 100%;
   align-items: center;
+  gap: 8px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.row-main-btn {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding: 10px 0;
+  padding: 0;
   border: none;
-  border-bottom: 1px solid var(--border);
   background: transparent;
   cursor: pointer;
   text-align: left;
 }
 
-.row-item:hover .row-main {
+.row-main-btn:hover .row-main {
   color: var(--accent);
+}
+
+.row-kb-link {
+  flex: none;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: var(--muted-2);
+  font-family: inherit;
+  font-size: 12px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.row-kb-link:hover {
+  color: var(--accent);
+  text-decoration: underline;
+}
+
+.row-actions {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 2px;
 }
 
 .row-main {
@@ -317,17 +580,6 @@ onMounted(async () => {
   flex: none;
   color: var(--muted-2);
   font-size: 12px;
-}
-
-.row-more {
-  padding: 12px 0;
-  text-align: right;
-  font-size: 12.5px;
-}
-
-.row-more a {
-  color: var(--accent);
-  cursor: pointer;
 }
 
 @media (max-width: 900px) {

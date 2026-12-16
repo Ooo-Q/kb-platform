@@ -112,17 +112,6 @@ h4 {
   padding: 0 24px;
 }
 
-.card {
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-xs);
-}
-
-.muted {
-  color: var(--muted);
-}
-
 /* 页头：标题 + 说明 + 右侧操作 */
 .page-header {
   display: flex;
@@ -152,7 +141,7 @@ h4 {
   flex-wrap: wrap;
 }
 
-/* 列表页：工具条 + 无边框表格 */
+/* 列表页：页头 + 表格卡片 */
 .list-page {
   display: flex;
   flex-direction: column;
@@ -168,16 +157,6 @@ h4 {
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
-}
-
-.list-card .toolbar.toolbar,
-.list-card .list-filters.list-filters {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  margin: 0;
-  padding: 14px 18px;
-  border-bottom: 1px solid var(--border);
 }
 
 .list-card .n-card__content {
@@ -211,17 +190,6 @@ h4 {
   flex-direction: column;
 }
 
-/* 配置型列表（如角色）不值得撑满，保持内容高度 */
-.admin-fill .list-page.no-fill {
-  flex: 0 0 auto;
-}
-
-.admin-fill .list-page.no-fill .list-card {
-  flex: 0 0 auto;
-  height: auto;
-  min-height: 0;
-}
-
 .admin-fill .list-card .n-card__content {
   display: flex;
   flex: 1;
@@ -241,12 +209,6 @@ h4 {
 .admin-fill .list-card .n-data-table__pagination {
   margin-top: auto;
   flex: none;
-}
-
-.list-count {
-  margin-left: auto;
-  color: var(--muted-2);
-  font-size: 12.5px;
 }
 
 /* 操作列按钮：负外边距抵消按钮内边距，使文字与表头左对齐 */

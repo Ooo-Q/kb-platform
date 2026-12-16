@@ -292,18 +292,4 @@ onMounted(load)
   padding: 4px 0 8px;
 }
 
-/* 首页：卡片按内容高度，分页紧跟内容下方并居中 */
-.grid {
-  gap: 16px;
-}
-
-.pager {
-  display: flex;
-  justify-content: center;
-}
-
-.pager {
-  display: flex;
-  justify-content: center;
-}
 </style>

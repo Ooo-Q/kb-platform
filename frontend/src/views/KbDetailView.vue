@@ -11,6 +11,7 @@ import {
   NPopconfirm,
   NSelect,
   NSpace,
+  NSwitch,
   NTag,
   NUpload
 } from 'naive-ui'
@@ -482,7 +483,49 @@ async function removeDoc(row: DocInfo) {
   }
 }
 
-/* ---------- 知识库删除 ---------- */
+/* ---------- 知识库编辑 / 删除 ---------- */
+const showKbForm = ref(false)
+const kbFormRef = ref<FormInst | null>(null)
+const kbSubmitting = ref(false)
+const kbForm = reactive({ name: '', description: '', isPublic: 1 })
+const kbRules: FormRules = {
+  name: [{ required: true, message: '请输入名称', trigger: 'blur' }]
+}
+
+function openKbEdit() {
+  if (!kb.value) {
+    return
+  }
+  kbForm.name = kb.value.name
+  kbForm.description = kb.value.description ?? ''
+  kbForm.isPublic = kb.value.isPublic
+  showKbForm.value = true
+}
+
+async function submitKbEdit() {
+  if (!kb.value || !kbFormRef.value) {
+    return
+  }
+  try {
+    await kbFormRef.value.validate()
+  } catch {
+    return
+  }
+  kbSubmitting.value = true
+  try {
+    await kbApi.update(kb.value.id, {
+      name: kbForm.name.trim(),
+      description: kbForm.description.trim() || undefined,
+      isPublic: kbForm.isPublic
+    })
+    message.success('保存成功')
+    showKbForm.value = false
+    await loadKb()
+  } finally {
+    kbSubmitting.value = false
+  }
+}
+
 function goBack() {
   if (window.history.state && window.history.state.back) {
     router.back()
@@ -564,6 +607,7 @@ onUnmounted(() => {
 
         <div class="kb-actions">
           <template v-if="canManage">
+            <n-button size="small" quaternary @click="openKbEdit">编辑</n-button>
             <n-popconfirm @positive-click="removeKb">
               <template #trigger>
                 <n-button size="small" type="error" quaternary>删除</n-button>
@@ -683,6 +727,37 @@ onUnmounted(() => {
         <n-space justify="end">
           <n-button @click="showDocForm = false">取消</n-button>
           <n-button type="primary" @click="submitDocEdit">保存</n-button>
+        </n-space>
+      </template>
+    </n-modal>
+
+    <!-- 编辑知识库 -->
+    <n-modal v-model:show="showKbForm" preset="card" title="编辑知识库" style="width: 480px">
+      <n-form ref="kbFormRef" :model="kbForm" :rules="kbRules" label-placement="left" label-width="80">
+        <n-form-item label="名称" path="name">
+          <n-input v-model:value="kbForm.name" placeholder="例如：产品手册库" />
+        </n-form-item>
+        <n-form-item label="描述">
+          <n-input
+            v-model:value="kbForm.description"
+            type="textarea"
+            :autosize="{ minRows: 2, maxRows: 4 }"
+            maxlength="500"
+            show-count
+            placeholder="可空，最多 500 字"
+          />
+        </n-form-item>
+        <n-form-item label="公开">
+          <n-switch v-model:value="kbForm.isPublic" :checked-value="1" :unchecked-value="0">
+            <template #checked>公开</template>
+            <template #unchecked>私有</template>
+          </n-switch>
+        </n-form-item>
+      </n-form>
+      <template #footer>
+        <n-space justify="end">
+          <n-button @click="showKbForm = false">取消</n-button>
+          <n-button type="primary" :loading="kbSubmitting" @click="submitKbEdit">保存</n-button>
         </n-space>
       </template>
     </n-modal>

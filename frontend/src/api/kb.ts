@@ -99,7 +99,6 @@ export const docApi = {
   detail: (id: number) => http.get<DocInfo>(`/doc/${id}`),
   update: (id: number, data: DocUpdatePayload) => http.put<DocInfo>(`/doc/${id}`, data),
   remove: (id: number) => http.delete<void>(`/doc/${id}`),
-  search: (keyword: string) => http.get<DocInfo[]>('/doc/search', { keyword }),
   /** multipart 上传：file + kbId + categoryId + tags（逗号分隔） */
   upload: async (
     file: File,

@@ -122,12 +122,6 @@ onUnmounted(stopPolling)
 </template>
 
 <style scoped>
-.page {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-}
-
 .visibility {
   font-size: 11.5px;
   padding: 2px 8px;
@@ -149,15 +143,10 @@ onUnmounted(stopPolling)
   color: #b42318;
 }
 
-.card {
-  border-radius: 14px;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  box-shadow: var(--shadow-xs);
-}
-
 .preview {
+  flex: none;
   margin: 0;
+  overflow: visible;
   white-space: pre-wrap;
   word-break: break-word;
   font-family: inherit;
@@ -168,8 +157,10 @@ onUnmounted(stopPolling)
 
 /* 纵向撑满：内容预览卡片撑到页脚上方，内部滚动 */
 .page {
+  display: flex;
   flex: 1;
   min-height: 0;
+  flex-direction: column;
   gap: 16px;
   margin-top: -4px;
   overflow: hidden;
@@ -218,12 +209,5 @@ onUnmounted(stopPolling)
 /* 给悬浮滚动条留位置，避免压住文字 */
 .card-body :deep(.n-scrollbar-content) {
   padding-right: 10px;
-}
-
-.preview {
-  flex: none;
-  max-height: none;
-  margin: 0;
-  overflow: visible;
 }
 </style>
