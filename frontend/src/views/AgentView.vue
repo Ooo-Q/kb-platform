@@ -113,6 +113,9 @@ async function ask() {
     answer.streaming = false
     streaming.value = false
     await scrollToBottom()
+    if (answer.content && !answer.content.startsWith('（')) {
+      await attachRecordId(answer, text)
+    }
   }
 }
 
@@ -146,6 +149,18 @@ function openHistory() {
   ;(document.activeElement as HTMLElement | null)?.blur()
   showHistory.value = true
   void loadHistory()
+}
+
+async function attachRecordId(answer: AgentMessage, questionText: string) {
+  try {
+    const result = await agentApi.records(1, 1)
+    const latest = result.list[0]
+    if (latest && latest.question === questionText) {
+      answer.recordId = latest.id
+    }
+  } catch {
+    // 忽略：拿不到 recordId 时不影响对话
+  }
 }
 
 async function removeRecord(record: AgentRecord) {
@@ -490,12 +505,6 @@ onMounted(() => {
   text-align: center;
   color: var(--muted);
   font-size: 13px;
-}
-
-.history-empty-tip {
-  margin: 6px 0 0;
-  color: var(--muted-2);
-  font-size: 12px;
 }
 
 .history-item {

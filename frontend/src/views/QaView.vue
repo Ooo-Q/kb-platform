@@ -64,6 +64,18 @@ function openHistory() {
   void loadHistory()
 }
 
+async function attachRecordId(answer: QaMessage, questionText: string) {
+  try {
+    const result = await qaApi.records(1, 1)
+    const latest = result.list[0]
+    if (latest && latest.question === questionText) {
+      answer.recordId = latest.id
+    }
+  } catch {
+    // 拿不到记录 id 时不显示删除同步，不影响对话
+  }
+}
+
 async function removeRecord(record: QaRecord) {
   await qaApi.remove(record.id)
   history.value = history.value.filter((item) => item.id !== record.id)
@@ -170,6 +182,9 @@ async function ask() {
     answer.streaming = false
     streaming.value = false
     await scrollToBottom()
+    if (answer.content && !answer.content.startsWith('（')) {
+      await attachRecordId(answer, text)
+    }
   }
 }
 
@@ -520,12 +535,6 @@ onMounted(async () => {
   text-align: center;
   color: var(--muted);
   font-size: 13px;
-}
-
-.history-empty-tip {
-  margin: 6px 0 0;
-  color: var(--muted-2);
-  font-size: 12px;
 }
 
 .history-item {

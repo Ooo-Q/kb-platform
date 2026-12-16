@@ -157,9 +157,7 @@ onUnmounted(stopPolling)
 }
 
 .preview {
-  max-height: 480px;
   margin: 0;
-  overflow: auto;
   white-space: pre-wrap;
   word-break: break-word;
   font-family: inherit;
@@ -187,54 +185,6 @@ onUnmounted(stopPolling)
   min-height: 0;
   flex-direction: column;
   overflow: hidden;
-}
-
-.page > .card :deep(.n-card__header) {
-  flex: none;
-}
-
-.page > .card :deep(.n-card__content) {
-  display: flex;
-  flex: 1;
-  min-height: 0;
-  flex-direction: column;
-  overflow: hidden;
-}
-
-.preview {
-  margin: 0;
-  overflow: visible;
-}
-
-/* 正文：占满内容区，原生滚动；滚动条仅在鼠标进入卡片时显示 */
-.preview {
-  flex: none;
-  max-height: calc(100vh - 330px);
-  overflow-y: auto;
-  scrollbar-width: thin;
-  scrollbar-color: transparent transparent;
-}
-
-.page > .card:hover .preview {
-  scrollbar-color: rgba(16, 18, 20, 0.18) transparent;
-}
-
-.preview::-webkit-scrollbar {
-  width: 8px;
-  height: 8px;
-}
-
-.preview::-webkit-scrollbar-track {
-  background: transparent;
-}
-
-.preview::-webkit-scrollbar-thumb {
-  background: transparent;
-  border-radius: 8px;
-}
-
-.page > .card:hover .preview::-webkit-scrollbar-thumb {
-  background: rgba(16, 18, 20, 0.18);
 }
 
 /* 与个人中心卡片同构：普通 section + n-scrollbar 撑满，悬停显示滚动条 */
