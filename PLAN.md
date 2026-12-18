@@ -62,7 +62,7 @@
 - [x] 新增 `mcp-server/`（Node + 官方 MCP SDK，stdio 传输），三个工具：`list_knowledge_bases` / `search_knowledge_base` / `ask_knowledge_base`（2026-12-07）
 - [x] 鉴权复用后端 JWT：MCP Server 用账号登录拿 token，可见性规则与网页完全一致（2026-12-07）
 - 验收：MCP 客户端调用三个工具全部成功 —— 列出 3 个知识库、检索命中 3 条片段（含标题/docId/相似度）、RAG 问答返回答案 + 引用出处（2026-12-07）
-- 说明：**不改动任何已有检索/问答逻辑**，只是在外面加一层协议适配；Cursor / Claude Desktop 通过 stdio 启动 `mcp-server/src/index.js` 即可调用
+- 说明：**不改动任何已有检索/问答逻辑**，只是在外面加一层协议适配；DSH / Codex 通过 stdio 启动 `mcp-server/src/index.js` 即可调用
 
 ## 阶段外优化（2026-12-14）
 - [x] 角色固定 ADMIN/USER，移除角色管理页与写接口（2026-12-14）

@@ -40,7 +40,7 @@
 - AI 判断何时调工具 → 调后端接口 → 结果回填 → 生成回答
 
 ### 6.5 MCP Server（阶段6.5）
-- 把「向量检索 + RAG 问答」封装成 MCP Server，供 Cursor / Claude Desktop 等外部 AI 客户端通过 MCP 协议调用
+- 把「向量检索 + RAG 问答」封装成 MCP Server，供 DSH / Codex 等外部 AI 客户端通过 MCP 协议调用
 - 三个工具：list_knowledge_bases（列知识库）、search_knowledge_base（语义检索）、ask_knowledge_base（RAG 问答 + 引用）
 - 后端提供纯检索接口 POST /api/qa/search（复用 embedding + Milvus，不做 LLM 生成）
 - 鉴权沿用 JWT：MCP Server 用账号登录后端拿 token，可见性规则与网页完全一致

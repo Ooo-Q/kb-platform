@@ -7,7 +7,7 @@
 - 管理后台：用户 / 知识库 / 文档管理
 - 用户端：知识库浏览、关键词搜索、AI 问答、上传、用户中心（资料/密码/我的内容）
 - AI：RAG 问答、Agent 工具调用
-- MCP：把知识库检索/问答暴露给 Cursor、Claude Desktop（`mcp-server/`）
+- MCP：把知识库检索/问答暴露给 DSH、Codex（`mcp-server/`）
 
 ## 技术栈
 - **后端**：Java 21 / Spring Boot 3.5.16 / Spring Security 6 / MyBatis-Plus 3.5.18 / MySQL 8 / Redis 7 / RabbitMQ / LangChain4j / Milvus / Tika / MinIO / Flyway / Knife4j
@@ -21,7 +21,7 @@ kb-platform/
 ├── backend/              Spring Boot 后端（端口 8080）
 ├── frontend/             Vue3 前端（开发端口 5173，/api 由 Vite 代理转发）
 ├── docker/               中间件编排（Redis / RabbitMQ / Milvus / MinIO）
-├── mcp-server/           MCP Server（Node，把检索/问答暴露给 Cursor / Claude Desktop）
+├── mcp-server/           MCP Server（Node，把检索/问答暴露给 DSH / Codex）
 ├── docs/                 规格（SPEC.md）、项目介绍（PROJECT_INTRO.md）、验收清单（CHECKLIST.md）
 ├── .env                  密钥（不入库）；模板见 .env.example
 └── README.md             启动与构建说明
@@ -110,7 +110,7 @@ npm run dev
 | PUT | `/api/auth/password` | 修改密码（校验原密码） | 是 |
 | POST | `/api/auth/logout` | 登出（服务端无状态，前端清 token） | 是 |
 
-- 初始化账号：`admin / admin123`（Flyway 写入，ADMIN 角色；正式环境请改密码）
+- 当前演示账号：`admin / 123456`（ADMIN）、`demo / 123456`（USER），数据说明见 [docs/CHECKLIST.md](docs/CHECKLIST.md)
 - 权限规则：`/api/admin/**` 仅 ADMIN；其余接口登录即可
 - 无 token 访问受保护接口 → 401；普通用户访问 /api/admin/** → 403；账号被禁用 → 403
 
@@ -132,7 +132,7 @@ npm run dev
 ### 管理后台页面（阶段 2）
 | 路由 | 页面 |
 |---|---|
-| `/admin/login` | 管理员登录（默认 admin / admin123） |
+| `/admin/login` | 管理员登录（当前演示数据 admin / 123456） |
 | `/admin/dashboard` | 数据概览（用户数 / 知识库数 / 文档数 / 问答数） |
 | `/admin/users` | 用户管理（搜索、分页、新增、编辑、删除、分配角色、禁用/启用） |
 
@@ -221,7 +221,7 @@ npm run dev
 > 工具会按当前用户的可见性过滤数据；工具执行线程没有 SecurityContext，所以用户身份在创建工具实例时传入。
 
 ### MCP Server（阶段 6.5）
-把知识库的「向量检索 + RAG 问答」通过 [MCP 协议](https://modelcontextprotocol.io) 暴露给外部 AI（Cursor / Claude Desktop）。
+把知识库的「向量检索 + RAG 问答」通过 [MCP 协议](https://modelcontextprotocol.io) 暴露给外部 AI（DSH / Codex）。
 
 | 工具 | 参数 | 作用 |
 |---|---|---|

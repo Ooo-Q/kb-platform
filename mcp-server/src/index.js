@@ -3,7 +3,7 @@
  * kb-platform MCP Server
  *
  * 把已有的「向量检索 + RAG 问答」通过 HTTP 暴露成 MCP 标准工具，
- * 让 Cursor / Claude Desktop 等 MCP 客户端直接调用知识库。
+ * 让 DSH / Codex 等 MCP 客户端直接调用知识库。
  *
  * 本文件不实现任何检索或生成逻辑，只做协议适配：MCP tool call -> 后端 REST API。
  * 环境变量：

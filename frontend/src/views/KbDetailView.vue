@@ -116,24 +116,24 @@ const columns = computed<DataTableColumns<DocInfo>>(() => [
   {
     title: '分类',
     key: 'categoryId',
-    width: 120,
+    width: 110,
     render: (row) => (row.categoryId ? categoryNameMap.value.get(row.categoryId) ?? '—' : '—')
   },
-  { title: '类型', key: 'fileType', width: 80 },
+  { title: '类型', key: 'fileType', width: 70 },
   {
     title: '标签',
     key: 'tags',
-    width: 150,
+    width: 200,
     render: (row) =>
       row.tags.length === 0
         ? '—'
         : h(NSpace, { size: 4 }, () => row.tags.map((tag) => h(NTag, { size: 'small', bordered: false }, { default: () => tag })))
   },
-  { title: '大小', key: 'fileSize', width: 90, render: (row) => formatSize(row.fileSize) },
+  { title: '大小', key: 'fileSize', width: 80, render: (row) => formatSize(row.fileSize) },
   {
     title: '状态',
     key: 'status',
-    width: 90,
+    width: 80,
     render: (row) => {
       const info = statusMap[row.status] ?? { text: '未知', type: 'default' as const }
       return h(NTag, { size: 'small', type: info.type, bordered: false }, { default: () => info.text })
@@ -143,7 +143,7 @@ const columns = computed<DataTableColumns<DocInfo>>(() => [
   {
     title: '操作',
     key: 'actions',
-    width: 100,
+    width: 90,
     render: (row) =>
       canManage.value
         ? h(NSpace, { size: 4 }, () => [
@@ -625,7 +625,7 @@ onUnmounted(() => {
         <div ref="tableWrap" class="doc-table">
           <n-data-table
             :max-height="tableHeight"
-            :scroll-x="1000"
+      :scroll-x="1000"
             :columns="columns"
             :data="docs"
             :loading="loading"
